@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { novoProjeto, criarModulo, localParaPlanta, plantaParaLocal, encostarNaParede, verificarProjeto, pecasDoModulo, plantaDeLevantamento, caixaNaPlanta, encaixarVizinhos } from '../src/core/projeto.js';
+
+test('transformação local ↔ planta é inversa', () => {
+  for (const rot of [0, 90, 180, 270, 33]) {
+    const m = { x: 1234, z: -456, rot };
+    const p = localParaPlanta(m, 300, 120);
+    const l = plantaParaLocal(m, p.x, p.z);
+    assert.ok(Math.abs(l.x - 300) < 1e-6 && Math.abs(l.z - 120) < 1e-6);
+  }
+});
+
+test('encostar na parede: costas na parede e frente para o ambiente', () => {
+  const pr = novoProjeto(); // ambiente 3000 × 2400, paredes por fora
+  const m = criarModulo('balcao-2-portas');
+  const dim = pecasDoModulo(m, pr.config).dim;
+  // perto da parede de fundo (z = 0), frente para +z
+  let r = encostarNaParede(pr.planta, m, dim, 1500, 200);
+  assert.equal(r.rot, 0); assert.equal(r.z, 0);
+  Object.assign(m, r);
+  let bb = caixaNaPlanta(m, dim);
+  assert.deepEqual([bb[1], bb[3]], [0, dim.d]);
+  // perto da parede direita (x = 3000): frente para -x
+  r = encostarNaParede(pr.planta, m, dim, 2900, 1200);
+  Object.assign(m, r);
+  bb = caixaNaPlanta(m, dim);
+  assert.ok(Math.abs(bb[2] - 3000) < 1e-6, JSON.stringify(bb));
+  assert.ok(Math.abs(bb[0] - (3000 - dim.d)) < 1e-6);
+  assert.equal(verificarProjeto({ ...pr, modulos: [m] }).filter((a) => a.nivel === 'erro').length, 0);
+});
+
+test('conferência acusa módulo dentro da parede e sobreposição', () => {
+  const pr = novoProjeto();
+  const a = criarModulo('balcao-2-portas', { x: -100, z: 0 });
+  const b = criarModulo('balcao-1-porta', { x: 200, z: 0 });
+  pr.modulos.push(a, b);
+  const av = verificarProjeto(pr).map((x) => x.texto).join('\n');
+  assert.match(av, /entra na parede/);
+  assert.match(av, /se sobrepõem/);
+});
+
+test('aéreo sobre balcão não é sobreposição (alturas diferentes)', () => {
+  const pr = novoProjeto();
+  pr.modulos.push(criarModulo('balcao-2-portas', { x: 0, z: 0 }), criarModulo('aereo-2-portas', { x: 0, z: 0 }));
+  assert.equal(verificarProjeto(pr).filter((x) => /sobrepõem/.test(x.texto)).length, 0);
+});
+
+test('encaixe na ponta do vizinho', () => {
+  const pr = novoProjeto();
+  const a = criarModulo('balcao-2-portas', { x: 0, z: 0 });
+  const b = criarModulo('balcao-1-porta', { x: 830, z: 0 });
+  pr.modulos.push(a, b);
+  encaixarVizinhos(pr, b, pecasDoModulo(b, pr.config).dim);
+  assert.equal(b.x, 800);
+});
+
+test('importa um levantamento no formato medidas.json', () => {
+  const pl = plantaDeLevantamento(JSON.parse(readFileSync(new URL('./fixtures/levantamento.json', import.meta.url), 'utf8')));
+  assert.equal(pl.peDireito, 2575);
+  assert.equal(pl.paredes.length, 4);
+  assert.deepEqual(pl.paredes[0].ret, [-120, -120, 3120, 0]);
+  assert.ok(pl.aberturas.some((a) => a.tipo === 'janela'));
+  assert.ok(pl.ambientes.some((a) => /Cozinha/.test(a.nome)));
+  assert.equal(pl.rebaixos[0].altura, 2375);
+});

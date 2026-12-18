@@ -1,0 +1,5 @@
+node_modules/
+meus-projetos/
+*.log
+.DS_Store
+Thumbs.db

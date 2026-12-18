@@ -1,0 +1,96 @@
+{
+ "unidade": "cm",
+ "pe_direito_cm": 257.5,
+ "paredes": [
+  {
+   "id": "M1",
+   "nome": "Fundo",
+   "retangulo_cm": [
+    -12,
+    -12,
+    312,
+    0
+   ]
+  },
+  {
+   "id": "M2",
+   "nome": "Direita",
+   "retangulo_cm": [
+    300,
+    0,
+    312,
+    240
+   ]
+  },
+  {
+   "id": "M3",
+   "nome": "Frente",
+   "retangulo_cm": [
+    -12,
+    240,
+    312,
+    252
+   ]
+  },
+  {
+   "id": "M4",
+   "nome": "Esquerda",
+   "retangulo_cm": [
+    -12,
+    0,
+    0,
+    240
+   ]
+  }
+ ],
+ "portas": [
+  {
+   "id": "P1",
+   "nome": "Porta",
+   "retangulo_cm": [
+    20,
+    240,
+    100,
+    252
+   ],
+   "altura_cm": 210,
+   "situacao": "A CONFIRMAR"
+  }
+ ],
+ "janelas": [
+  {
+   "id": "J1",
+   "nome": "Janela",
+   "retangulo_cm": [
+    300,
+    60,
+    312,
+    180
+   ],
+   "altura_cm": 110,
+   "peitoril_cm": 110
+  }
+ ],
+ "passagens": [],
+ "pisos_cm": {
+  "Cozinha": [
+   [
+    0,
+    0,
+    300,
+    240
+   ]
+  ]
+ },
+ "rebaixo": {
+  "pe_direito_cm": 237.5,
+  "retangulos_cm": [
+   [
+    0,
+    0,
+    300,
+    40
+   ]
+  ]
+ }
+}

@@ -1,0 +1,609 @@
+{
+ "formato": "chapa-aberta/projeto",
+ "versao": 1,
+ "nome": "Exemplo · cozinha em L",
+ "criadoEm": "2026-12-18T00:00:00.000Z",
+ "planta": {
+  "peDireito": 2600,
+  "paredes": [
+   {
+    "id": "W1",
+    "nome": "Parede do fundo",
+    "ret": [
+     -150,
+     -150,
+     3350,
+     0
+    ]
+   },
+   {
+    "id": "W2",
+    "nome": "Parede direita",
+    "ret": [
+     3200,
+     0,
+     3350,
+     2600
+    ]
+   },
+   {
+    "id": "W3",
+    "nome": "Parede da frente",
+    "ret": [
+     -150,
+     2600,
+     3350,
+     2750
+    ]
+   },
+   {
+    "id": "W4",
+    "nome": "Parede esquerda",
+    "ret": [
+     -150,
+     0,
+     0,
+     2600
+    ]
+   }
+  ],
+  "aberturas": [
+   {
+    "id": "J1",
+    "tipo": "janela",
+    "nome": "Janela",
+    "ret": [
+     900,
+     -150,
+     2100,
+     0
+    ],
+    "altura": 1100,
+    "peitoril": 1100
+   },
+   {
+    "id": "P1",
+    "tipo": "porta",
+    "nome": "Porta",
+    "ret": [
+     2300,
+     2600,
+     3100,
+     2750
+    ],
+    "altura": 2100,
+    "peitoril": 0
+   }
+  ],
+  "ambientes": [
+   {
+    "nome": "Cozinha",
+    "rets": [
+     [
+      0,
+      0,
+      3200,
+      2600
+     ]
+    ]
+   }
+  ],
+  "rebaixos": []
+ },
+ "config": {
+  "chapas": {
+   "mdf15-branco": {
+    "id": "mdf15-branco",
+    "nome": "MDF 15 mm Branco TX",
+    "espessura": 15,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 289,
+    "cor": "#f1f0ec",
+    "fita": "fita-branca-22"
+   },
+   "mdf18-branco": {
+    "id": "mdf18-branco",
+    "nome": "MDF 18 mm Branco TX",
+    "espessura": 18,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 339,
+    "cor": "#f1f0ec",
+    "fita": "fita-branca-22"
+   },
+   "mdf15-ru": {
+    "id": "mdf15-ru",
+    "nome": "MDF 15 mm RU Branco (resistente à umidade)",
+    "espessura": 15,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 349,
+    "cor": "#eef0ea",
+    "fita": "fita-branca-22"
+   },
+   "mdf15-amadeirado": {
+    "id": "mdf15-amadeirado",
+    "nome": "MDF 15 mm Amadeirado (Freijó)",
+    "espessura": 15,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": true,
+    "preco": 379,
+    "cor": "#b88a5a",
+    "fita": "fita-freijo-22"
+   },
+   "mdf18-amadeirado": {
+    "id": "mdf18-amadeirado",
+    "nome": "MDF 18 mm Amadeirado (Freijó)",
+    "espessura": 18,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": true,
+    "preco": 429,
+    "cor": "#b88a5a",
+    "fita": "fita-freijo-22"
+   },
+   "mdf15-grafite": {
+    "id": "mdf15-grafite",
+    "nome": "MDF 15 mm Grafite",
+    "espessura": 15,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 359,
+    "cor": "#4a4d52",
+    "fita": "fita-grafite-22"
+   },
+   "mdf6-branco": {
+    "id": "mdf6-branco",
+    "nome": "MDF 6 mm Branco (fundos)",
+    "espessura": 6,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 139,
+    "cor": "#e9e7e1",
+    "fita": null
+   },
+   "hdf3-branco": {
+    "id": "hdf3-branco",
+    "nome": "HDF 3 mm Branco (fundos)",
+    "espessura": 3,
+    "comprimento": 2750,
+    "largura": 1850,
+    "veio": false,
+    "preco": 79,
+    "cor": "#e9e7e1",
+    "fita": null
+   }
+  },
+  "fitas": {
+   "fita-branca-22": {
+    "id": "fita-branca-22",
+    "nome": "Fita de borda PVC Branca 22 mm",
+    "preco": 1.1
+   },
+   "fita-freijo-22": {
+    "id": "fita-freijo-22",
+    "nome": "Fita de borda PVC Freijó 22 mm",
+    "preco": 1.6
+   },
+   "fita-grafite-22": {
+    "id": "fita-grafite-22",
+    "nome": "Fita de borda PVC Grafite 22 mm",
+    "preco": 1.4
+   }
+  },
+  "ferragens": {
+   "dobradica-35": {
+    "nome": "Dobradiça caneco 35 mm com amortecedor",
+    "un": "un",
+    "preco": 9.5
+   },
+   "pistao-gas": {
+    "nome": "Pistão a gás 80N (porta basculante)",
+    "un": "un",
+    "preco": 17
+   },
+   "corredica-250": {
+    "nome": "Corrediça telescópica 250 mm",
+    "un": "par",
+    "preco": 29
+   },
+   "corredica-300": {
+    "nome": "Corrediça telescópica 300 mm",
+    "un": "par",
+    "preco": 32
+   },
+   "corredica-350": {
+    "nome": "Corrediça telescópica 350 mm",
+    "un": "par",
+    "preco": 35
+   },
+   "corredica-400": {
+    "nome": "Corrediça telescópica 400 mm",
+    "un": "par",
+    "preco": 38
+   },
+   "corredica-450": {
+    "nome": "Corrediça telescópica 450 mm",
+    "un": "par",
+    "preco": 41
+   },
+   "corredica-500": {
+    "nome": "Corrediça telescópica 500 mm",
+    "un": "par",
+    "preco": 45
+   },
+   "corredica-550": {
+    "nome": "Corrediça telescópica 550 mm",
+    "un": "par",
+    "preco": 49
+   },
+   "puxador-perfil": {
+    "nome": "Puxador perfil de alumínio",
+    "un": "m",
+    "preco": 48
+   },
+   "puxador-barra-128": {
+    "nome": "Puxador barra 128 mm",
+    "un": "un",
+    "preco": 14
+   },
+   "puxador-botao": {
+    "nome": "Puxador botão",
+    "un": "un",
+    "preco": 6
+   },
+   "pe-regulavel": {
+    "nome": "Pé regulável plástico 100–150 mm",
+    "un": "un",
+    "preco": 3.8
+   },
+   "clip-rodape": {
+    "nome": "Clip de rodapé para pé regulável",
+    "un": "un",
+    "preco": 0.9
+   },
+   "minifix-15": {
+    "nome": "Minifix 15 mm com pino",
+    "un": "un",
+    "preco": 0.95
+   },
+   "cavilha-8x30": {
+    "nome": "Cavilha 8×30 mm",
+    "un": "un",
+    "preco": 0.08
+   },
+   "suporte-prateleira": {
+    "nome": "Suporte de prateleira (pino 5 mm)",
+    "un": "un",
+    "preco": 0.25
+   },
+   "pendural-aereo": {
+    "nome": "Pendural para armário aéreo (par)",
+    "un": "par",
+    "preco": 22
+   },
+   "cantoneira-l": {
+    "nome": "Cantoneira L reforçada (móvel suspenso)",
+    "un": "un",
+    "preco": 4.5
+   },
+   "parafuso-bucha-8": {
+    "nome": "Parafuso 5×50 + bucha 8 (fixação na parede)",
+    "un": "un",
+    "preco": 0.6
+   },
+   "parafuso-3,5x14": {
+    "nome": "Parafuso 3,5×14 (fundo e ferragens)",
+    "un": "un",
+    "preco": 0.05
+   },
+   "parafuso-4x40": {
+    "nome": "Parafuso 4×40 (montagem)",
+    "un": "un",
+    "preco": 0.12
+   }
+  },
+  "padroes": {
+   "folgaExterna": 1.5,
+   "folgaEntreFrentes": 3,
+   "recuoPrateleira": 20,
+   "folgaCorredica": 12.7,
+   "corredicas": [
+    250,
+    300,
+    350,
+    400,
+    450,
+    500,
+    550
+   ],
+   "alturaTravessa": 100,
+   "folgaAlturaGaveta": 45,
+   "folgaFundoGaveta": 10,
+   "dobradica": {
+    "diam": 35,
+    "prof": 13,
+    "distBorda": 22.5,
+    "distPonta": 100
+   },
+   "pinoPrateleira": {
+    "diam": 5,
+    "prof": 10,
+    "distBorda": 37
+   },
+   "minifix": {
+    "tamborDiam": 15,
+    "tamborProf": 12.5,
+    "tamborDistPonta": 24,
+    "pinoDiam": 5,
+    "pinoProf": 11,
+    "distBorda": 37
+   },
+   "puxador": {
+    "tipo": "perfil",
+    "entreFuros": 128,
+    "diam": 5,
+    "distBorda": 40
+   }
+  },
+  "materiaisPadrao": {
+   "caixa": "mdf15-branco",
+   "frente": "mdf15-branco",
+   "fundo": "mdf6-branco"
+  },
+  "juncao": "minifix",
+  "corte": {
+   "serra": 4,
+   "refilo": 10,
+   "girarSemVeio": true
+  },
+  "cnc": {
+   "ferramenta": 6,
+   "passo": 6,
+   "profExtra": 0.5,
+   "avanco": 3000,
+   "mergulho": 800,
+   "rpm": 18000,
+   "zSeguro": 15
+  },
+  "sobraFita": 0.1
+ },
+ "modulos": [
+  {
+   "id": "Mmxt4chpm1",
+   "modelo": "espaco-geladeira",
+   "nome": "Espaço reservado (geladeira, fogão…)",
+   "params": {
+    "tipo": "espaco",
+    "largura": 700,
+    "altura": 1800,
+    "profundidade": 700,
+    "elevacao": 0,
+    "rotulo": "Geladeira",
+    "observacao": "Espaço reservado, sem peças."
+   },
+   "x": 0,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm2",
+   "modelo": "balcao-gaveteiro-3",
+   "nome": "Gaveteiro 3 gavetas",
+   "params": {
+    "tipo": "caixa",
+    "altura": 720,
+    "profundidade": 550,
+    "rodape": 100,
+    "topo": "travessas",
+    "fundo": true,
+    "elevacao": 0,
+    "largura": 500,
+    "prateleiras": 0,
+    "frentes": [
+     {
+      "tipo": "gaveta",
+      "altura": 150
+     },
+     {
+      "tipo": "gaveta",
+      "altura": "*"
+     },
+     {
+      "tipo": "gaveta",
+      "altura": "*"
+     }
+    ]
+   },
+   "x": 700,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm3",
+   "modelo": "balcao-pia",
+   "nome": "Balcão de pia (sem fundo)",
+   "params": {
+    "tipo": "caixa",
+    "altura": 720,
+    "profundidade": 550,
+    "rodape": 100,
+    "topo": "travessas",
+    "fundo": false,
+    "elevacao": 0,
+    "largura": 1200,
+    "prateleiras": 0,
+    "frentes": [
+     {
+      "tipo": "porta",
+      "altura": "*",
+      "portas": 2
+     }
+    ],
+    "materiais": {
+     "caixa": "mdf15-ru"
+    },
+    "observacao": "Balcão de pia: caixa em MDF RU e sem fundo para a hidráulica. A cuba e o tampo de pedra ficam com o marmorista."
+   },
+   "x": 1200,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm4",
+   "modelo": "balcao-cooktop",
+   "nome": "Balcão cooktop + forno embutido",
+   "params": {
+    "tipo": "caixa",
+    "altura": 720,
+    "profundidade": 550,
+    "rodape": 100,
+    "topo": "travessas",
+    "fundo": true,
+    "elevacao": 0,
+    "largura": 600,
+    "prateleiras": 0,
+    "frentes": [
+     {
+      "tipo": "nicho",
+      "altura": 560
+     },
+     {
+      "tipo": "gaveta",
+      "altura": "*"
+     }
+    ],
+    "observacao": "Nicho para forno de embutir: confira a medida de embutir do manual do forno e a ventilação."
+   },
+   "x": 2400,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm5",
+   "modelo": "aereo-basculante",
+   "nome": "Aéreo basculante",
+   "params": {
+    "tipo": "caixa",
+    "altura": 350,
+    "profundidade": 350,
+    "rodape": 0,
+    "topo": "inteiro",
+    "fundo": true,
+    "aereo": true,
+    "elevacao": 1900,
+    "largura": 700,
+    "prateleiras": 0,
+    "frentes": [
+     {
+      "tipo": "basculante",
+      "altura": "*"
+     }
+    ]
+   },
+   "x": 0,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm6",
+   "modelo": "aereo-2-portas",
+   "nome": "Aéreo 2 portas",
+   "params": {
+    "tipo": "caixa",
+    "altura": 700,
+    "profundidade": 350,
+    "rodape": 0,
+    "topo": "inteiro",
+    "fundo": true,
+    "aereo": true,
+    "elevacao": 1500,
+    "largura": 800,
+    "prateleiras": 1,
+    "frentes": [
+     {
+      "tipo": "porta",
+      "altura": "*",
+      "portas": 2
+     }
+    ]
+   },
+   "x": 2200,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "id": "Mmxt4chpm7",
+   "modelo": "torre-forno-micro",
+   "nome": "Torre forno + micro-ondas",
+   "params": {
+    "tipo": "caixa",
+    "altura": 2100,
+    "profundidade": 550,
+    "rodape": 100,
+    "topo": "inteiro",
+    "fundo": true,
+    "elevacao": 0,
+    "largura": 600,
+    "prateleiras": 1,
+    "frentes": [
+     {
+      "tipo": "porta",
+      "altura": "*",
+      "portas": 1,
+      "lado": "esq"
+     },
+     {
+      "tipo": "nicho",
+      "altura": 400
+     },
+     {
+      "tipo": "nicho",
+      "altura": 600
+     },
+     {
+      "tipo": "gaveta",
+      "altura": 200
+     }
+    ],
+    "observacao": "Confira a medida de embutir do forno e do micro-ondas e deixe ventilação atrás."
+   },
+   "x": 3200,
+   "z": 600,
+   "rot": 270
+  },
+  {
+   "id": "Mmxt4chpm8",
+   "modelo": "balcao-2-portas",
+   "nome": "Balcão 2 portas",
+   "params": {
+    "tipo": "caixa",
+    "altura": 720,
+    "profundidade": 550,
+    "rodape": 100,
+    "topo": "travessas",
+    "fundo": true,
+    "elevacao": 0,
+    "largura": 800,
+    "prateleiras": 1,
+    "frentes": [
+     {
+      "tipo": "porta",
+      "altura": "*",
+      "portas": 2
+     }
+    ]
+   },
+   "x": 3200,
+   "z": 1200,
+   "rot": 270
+  }
+ ]
+}

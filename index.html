@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapa Aberta · projeto de móveis planejados</title>
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/" } }
+</script>
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><img src="assets/icone.svg" alt="" width="26" height="26"><b>Chapa Aberta</b></div>
+  <input id="nomeProjeto" class="nome-projeto" title="Nome do projeto" spellcheck="false">
+  <nav class="abas" id="abas">
+    <button data-aba="projeto" class="ativa">Projeto</button>
+    <button data-aba="planta">Planta</button>
+    <button data-aba="pecas">Lista de corte</button>
+    <button data-aba="corte">Plano de corte</button>
+    <button data-aba="orcamento">Ferragens e orçamento</button>
+    <button data-aba="exportar">Exportar</button>
+    <button data-aba="config">Configurações</button>
+  </nav>
+  <div class="acoes-topo">
+    <button id="btDesfazer" title="Desfazer (Ctrl+Z)">↶</button>
+    <button id="btRefazer" title="Refazer (Ctrl+Y)">↷</button>
+    <button id="btNovo">Novo</button>
+    <label class="botao">Abrir…<input type="file" id="arquivoAbrir" accept=".json,application/json" hidden></label>
+    <button id="btSalvar" class="primario" title="Baixar o projeto (.json)">Salvar</button>
+  </div>
+</header>
+
+<main>
+  <!-- PROJETO -->
+  <section id="aba-projeto" class="aba ativa">
+    <aside class="biblioteca" id="biblioteca"></aside>
+    <div class="area-vista">
+      <div class="barra-vista">
+        <div class="seg" id="modoVista">
+          <button data-modo="2d" class="ativo">Planta 2D</button>
+          <button data-modo="3d">3D</button>
+          <button data-modo="ambos">Lado a lado</button>
+        </div>
+        <select id="focoAmbiente" title="Enquadrar ambiente"></select>
+        <label class="chk"><input type="checkbox" id="mostrarAereos" checked> aéreos</label>
+        <label class="chk"><input type="checkbox" id="paredesTransp" checked> paredes transparentes (3D)</label>
+        <span class="dica" id="dicaVista">Clique num modelo à esquerda e depois na planta para inserir. Arraste para mover: ele encosta na parede sozinho (segure Alt para soltar livre).</span>
+      </div>
+      <div class="vistas" id="vistas">
+        <div class="vista2d" id="vista2d"></div>
+        <div class="vista3d" id="vista3d" hidden></div>
+      </div>
+    </div>
+    <aside class="propriedades" id="propriedades"></aside>
+  </section>
+
+  <section id="aba-planta" class="aba pagina"></section>
+  <section id="aba-pecas" class="aba pagina"></section>
+  <section id="aba-corte" class="aba pagina"></section>
+  <section id="aba-orcamento" class="aba pagina"></section>
+  <section id="aba-exportar" class="aba pagina"></section>
+  <section id="aba-config" class="aba pagina"></section>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
