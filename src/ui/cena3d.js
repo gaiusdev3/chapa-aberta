@@ -397,6 +397,7 @@ export class Cena {
     const pr = estado.projeto;
     const g = pecasDoModulo(m, pr.config);
     const grupo = new THREE.Group();
+    this._grupoAtual = grupo;
     grupo.position.set(m.x * M, Number(m.params.elevacao || 0) * M, m.z * M);
     grupo.rotation.y = (m.rot || 0) * Math.PI / 180;
     grupo.userData.id = m.id;
@@ -505,9 +506,9 @@ export class Cena {
     const b = p.box;
     const z = (b.z + b.d) * M;
     const al = pux.acabamento === 'champanhe'
-      ? (this.matChampanhe ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xdcc3a0, roughness: 0.42, metalness: 1, envMapIntensity: 2 }), { compartilhado: true }))
+      ? (this.matChampanhe ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xe6cf9e, roughness: 0.3, metalness: 0.9, envMapIntensity: 3.2 }), { compartilhado: true }))
       : pux.acabamento === 'dourado'
-      ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd8ad55, roughness: 0.25, metalness: 1, envMapIntensity: 2.2 }), { compartilhado: true }))
+      ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xf0c060, roughness: 0.22, metalness: 0.9, envMapIntensity: 3.4 }), { compartilhado: true }))
       : (this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd6d9db, roughness: 0.25, metalness: 1, envMapIntensity: 2 }), { compartilhado: true }));
     const aereo = !!m.params.aereo || Number(m.params.elevacao || 0) >= 900;
     const gaveta = p.nome.startsWith('Frente de gaveta');
@@ -523,19 +524,31 @@ export class Cena {
       return;
     }
     if (pux.tipo === 'concha') {
-      const comp = 125, r = 17;
-      const geo = new THREE.CylinderGeometry(r * M, r * M, comp * M, 20, 1, true, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2);
-      const lado = new THREE.CircleGeometry(r * M, 20, Math.PI / 2, Math.PI);
+      // Puxador concha: casca de meio elipsoide (aberta para baixo) sobre uma base fina, como o modelo de 96 mm.
       let x, y;
-      if (gaveta || p.nome === 'Porta basculante') { x = b.x + b.w / 2; y = b.y + b.h - Math.min(60, b.h / 2); if (p.nome === 'Porta basculante') y = b.y + 45; }
-      else { x = p.dobradica === 'esq' ? b.x + b.w - 40 - comp / 2 : b.x + 40 + comp / 2; y = aereo ? b.y + 60 : b.y + b.h - 60; }
-      const mat = al.clone(); mat.side = THREE.DoubleSide; mat.compartilhado = false;
-      add(geo, mat, x * M, y * M, z + 1 * M, false, false);
-      for (const sx of [-1, 1]) {
-        const tampa = add(lado.clone().rotateY(sx * Math.PI / 2), mat, (x + sx * comp / 2) * M, y * M, z + 1 * M, false, false);
-        void tampa;
+      if (gaveta) { x = b.x + b.w / 2; y = b.y + b.h - Math.min(55, b.h / 2.2); }
+      else if (p.nome === 'Porta basculante') { x = b.x + b.w / 2; y = b.y + 40; }
+      else { x = p.dobradica === 'esq' ? b.x + b.w - 35 - 60 : b.x + 35 + 60; y = aereo ? b.y + 45 : b.y + b.h - 55; }
+      this.geoConcha ||= (() => {
+        const casca = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI, 0, Math.PI / 2); // y ≥ 0, z ≥ 0
+        casca.scale(58 * M, 30 * M, 24 * M);
+        casca.translate(0, -12 * M, 0);
+        const base = new THREE.CylinderGeometry(1, 1, 1, 40, 1, false, -Math.PI / 2, Math.PI); // meia elipse no plano da porta
+        base.rotateX(Math.PI / 2);
+        base.scale(64 * M, 36 * M, 3 * M);
+        base.translate(0, -12 * M, 1.5 * M);
+        return { casca, base };
+      })();
+      const mat = this.matConcha?.[pux.acabamento] || ((this.matConcha ||= {})[pux.acabamento] = Object.assign(al.clone(), { side: THREE.DoubleSide, compartilhado: true }));
+      for (const geo of [this.geoConcha.casca, this.geoConcha.base]) {
+        const ms = new THREE.Mesh(geo, mat);
+        ms.position.set(x * M, y * M, z);
+        ms.castShadow = true;
+        ms.userData.id = m.id;
+        ms.geometry.userData.compartilhado = true;
+        ms.userData.compartilhado = true;
+        this._grupoAtual.add(ms);
       }
-      add(new THREE.BoxGeometry((comp + 24) * M, 22 * M, 3 * M), al, x * M, (y + 6) * M, z + 1.5 * M, false, false);
       return;
     }
     const L = 150;
