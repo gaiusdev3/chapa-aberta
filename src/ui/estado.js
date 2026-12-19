@@ -82,6 +82,7 @@ export function salvarLocal() {
     estado.salvo = 'salvando'; notificar('salvo');
     arquivoT = setTimeout(async () => {
       try {
+        estado.projeto.revisao = (estado.projeto.revisao || 0) + 1;
         const r = await fetch(`api/salvar?arquivo=${encodeURIComponent(estado.projeto.arquivo)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(paraArquivo(estado.projeto), null, 1) });
         if (!r.ok) throw new Error(await r.text());
         estado.salvo = 'arquivo';
@@ -89,6 +90,26 @@ export function salvarLocal() {
       notificar('salvo');
     }, 700);
   }
+}
+
+/** Se o arquivo do projeto mudou por fora (outro programa/aba), recarrega. */
+export function vigiarArquivo() {
+  setInterval(async () => {
+    const p = estado.projeto;
+    if (!p.arquivo || !servidor.disponivel || estado.salvo === 'salvando' || document.hidden) return;
+    try {
+      const r = await fetch(p.arquivo, { cache: 'no-store' });
+      if (!r.ok) return;
+      const obj = await r.json();
+      if ((obj.revisao || 0) > (p.revisao || 0)) {
+        obj.arquivo = p.arquivo;
+        const sel = estado.sel;
+        estado.projeto = validarProjeto(obj);
+        estado.sel = estado.projeto.modulos.some((m) => m.id === sel) ? sel : null;
+        notificar('projeto');
+      }
+    } catch { /* tenta de novo */ }
+  }, 3000);
 }
 
 export function marcarHistorico() {

@@ -400,7 +400,17 @@ export class Cena {
       if (alvo && !fantasma) this.alvos.push(ms);
       return ms;
     };
-    if (g.espaco || g.erro) {
+    const modelo = !fantasma && g.espaco && m.params.modelo3d?.url ? this.modeloPronto(m.params.modelo3d) : null;
+    if (modelo) {
+      const obj = this.encaixarModelo(modelo, m.params.modelo3d, g.dim);
+      obj.traverse((x) => {
+        if (!x.isMesh) return;
+        x.userData.id = m.id;
+        x.castShadow = true; x.receiveShadow = true;
+        this.alvos.push(x);
+      });
+      grupo.add(obj);
+    } else if (g.espaco || g.erro) {
       const geo = new THREE.BoxGeometry(g.dim.w * M, g.dim.h * M, g.dim.d * M);
       const mat = new THREE.MeshStandardMaterial({ color: g.erro ? 0xe57373 : 0x9fb3b0, transparent: true, opacity: 0.22, depthWrite: false });
       add(geo, mat, g.dim.w / 2 * M, g.dim.h / 2 * M, g.dim.d / 2 * M);
@@ -422,6 +432,47 @@ export class Cena {
       grupo.add(h);
     }
     return { grupo, g };
+  }
+
+  /** Modelo .glb de um eletrodoméstico/peça pronta (cache por URL). Devolve null enquanto carrega. */
+  modeloPronto(cfg) {
+    this.modelos ||= new Map();
+    const pr = estado.projeto;
+    const base = pr.arquivo ? new URL(pr.arquivo, location.href) : new URL(location.href);
+    const url = new URL(cfg.url, base).href;
+    const c = this.modelos.get(url);
+    if (c?.cena) return c.cena;
+    if (!c) {
+      const reg = { carregando: true };
+      this.modelos.set(url, reg);
+      new GLTFLoader().loadAsync(url).then((gltf) => {
+        gltf.scene.traverse((x) => {
+          x.userData.compartilhado = true;
+          const ms = Array.isArray(x.material) ? x.material : (x.material ? [x.material] : []);
+          for (const mm of ms) mm.compartilhado = true;
+        });
+        reg.cena = gltf.scene;
+        this.construirModulos();
+      }).catch((err) => { reg.erro = err; console.warn('Modelo 3D do móvel não abriu', url, err); });
+    }
+    return null;
+  }
+
+  /** Gira o modelo (rot em graus no eixo vertical) e escala para caber exatamente em L × A × P. */
+  encaixarModelo(cena, cfg, dim) {
+    const interno = cena.clone(true);
+    interno.rotation.y = ((cfg.rot || 0) * Math.PI) / 180;
+    const meio = new THREE.Group();
+    meio.add(interno);
+    meio.updateMatrixWorld(true);
+    const caixa = new THREE.Box3().setFromObject(interno);
+    const t = caixa.getSize(new THREE.Vector3());
+    const fora = new THREE.Group();
+    fora.add(meio);
+    const sx = (dim.w * M) / (t.x || 1), sy = (dim.h * M) / (t.y || 1), sz = (dim.d * M) / (t.z || 1);
+    fora.scale.set(sx, sy, sz);
+    meio.position.set(-caixa.min.x, -caixa.min.y, -caixa.min.z);
+    return fora;
   }
 
   puxador(m, p, add) {
@@ -477,6 +528,7 @@ export class Cena {
     for (const o of [...g.children]) {
       g.remove(o);
       o.traverse((x) => {
+        if (x.userData.compartilhado) return;
         x.geometry?.dispose();
         const ms = Array.isArray(x.material) ? x.material : (x.material ? [x.material] : []);
         for (const m of ms) if (!m.compartilhado) { m.map?.dispose(); m.dispose(); }

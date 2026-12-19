@@ -1,4 +1,4 @@
-import { estado, aoMudar, carregarLocal, notificar, mudar, trocarProjeto, desfazerUm, refazerUm, podeDesfazer, podeRefazer, moduloSel, detectarServidor, servidor } from './estado.js';
+import { estado, aoMudar, carregarLocal, notificar, mudar, trocarProjeto, desfazerUm, refazerUm, podeDesfazer, podeRefazer, moduloSel, detectarServidor, servidor, vigiarArquivo } from './estado.js';
 import { novoProjeto, validarProjeto, ehLevantamento, plantaDeLevantamento, pecasDoModulo } from '../core/projeto.js';
 import { modeloPorId } from '../core/modelos.js';
 import { Planta2D } from './planta2d.js';
@@ -57,6 +57,7 @@ async function iniciar() {
   const inicial = location.hash.slice(1);
   irPara(VISTAS.includes(inicial) || PAGINAS[inicial] ? inicial : 'maquete');
   renderTudo('projeto');
+  vigiarArquivo();
 }
 
 // ---------------- modos ----------------

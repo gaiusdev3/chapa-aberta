@@ -1,5 +1,5 @@
 // Inspetor (cartão da direita): módulo selecionado ou resumo do projeto.
-import { estado, mudar, moduloSel, notificar } from './estado.js';
+import { estado, mudar, moduloSel, notificar, servidor } from './estado.js';
 import { pecasDoModulo, verificarProjeto, novoId, localParaPlanta } from '../core/projeto.js';
 import { modeloPorId } from '../core/modelos.js';
 import { planoDeCorte } from '../core/nesting.js';
@@ -61,6 +61,14 @@ export function renderInspetor(el) {
     h.push(`<div class="campo"><label>Rótulo</label><input type="text" data-c="params.rotulo" data-t="txt" value="${esc(p.rotulo || '')}"></div>`);
     h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
     h.push(campoNum('Altura do chão', 'params.elevacao', p.elevacao));
+    h.push('</div><div class="secao"><h3>Modelo 3D (.glb)</h3>');
+    if (p.modelo3d?.url) {
+      h.push(`<p class="nota" style="margin-bottom:6px"><b>${esc(p.modelo3d.url)}</b> — escalado para as medidas acima.</p>`);
+      h.push(`<div class="acoes"><button class="btn peq" data-acao="girarModelo" data-icon="rotate">Virar a frente 90°</button><button class="btn peq perigo" data-acao="tirarModelo" data-icon="trash">Remover</button></div>`);
+    } else {
+      h.push('<p class="nota" style="margin-bottom:6px">Coloque o modelo do eletrodoméstico (geladeira, fogão, máquina) para ver no 3D. Ele é esticado para caber nas medidas acima.</p>');
+    }
+    h.push(`<label class="btn peq">${icone('up2')}Escolher .glb…<input type="file" accept=".glb,model/gltf-binary" data-acao-arquivo="modelo3d" hidden></label>`);
   } else {
     h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura caixa', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
     h.push(trioNum([['Pés/rodapé', 'params.rodape', p.rodape], ['Altura do chão', 'params.elevacao', p.elevacao], ['Prateleiras', 'params.prateleiras', p.prateleiras || 0]]));
@@ -148,11 +156,27 @@ function ligarModulo(el, m) {
     }));
   });
   el.querySelectorAll('[data-acao]').forEach((b) => b.addEventListener('click', () => acaoModulo(b.dataset.acao, m, b)));
+  el.querySelector('[data-acao-arquivo=modelo3d]')?.addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const nome = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+    const pr = estado.projeto;
+    if (!pr.arquivo || !servidor.disponivel) {
+      alert('Para usar modelos 3D de móveis, abra o projeto pelo servidor local (iniciar.bat --abrir meus-projetos/…): o .glb é copiado para a pasta do projeto.');
+      return;
+    }
+    const pasta = pr.arquivo.split('/').slice(0, -1).join('/');
+    const r = await fetch(`api/arquivo?arquivo=${encodeURIComponent(`${pasta}/${nome}`)}`, { method: 'PUT', body: f });
+    if (!r.ok) { alert(`Não consegui copiar o arquivo: ${await r.text()}`); return; }
+    mudar(() => { m.params.modelo3d = { url: nome, rot: 0 }; });
+  });
 }
 
 export function acaoModulo(acao, m, b) {
   const pr = estado.projeto;
   if (acao === 'fechar') { estado.sel = null; notificar('selecao'); }
+  else if (acao === 'girarModelo') mudar(() => { m.params.modelo3d.rot = ((m.params.modelo3d.rot || 0) + 90) % 360; });
+  else if (acao === 'tirarModelo') mudar(() => { delete m.params.modelo3d; });
   else if (acao === 'girar') mudar(() => { m.rot = ((m.rot || 0) + 90) % 360; });
   else if (acao === 'excluir') { estado.sel = null; mudar(() => { pr.modulos = pr.modulos.filter((x) => x.id !== m.id); }); }
   else if (acao === 'duplicar') {

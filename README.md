@@ -62,6 +62,10 @@ Toda alteração é gravada nesse arquivo (o topo mostra “Salvo em meus-projet
 tiver `"ambiente3d": { "url": "minha-casa.glb", "origemMm": [x, z] }`, o .glb ao lado dele vira o
 ambiente da maquete e do modo Andar. Também dá para carregar um .glb em **Imóvel** (ícone da casa).
 
+Nos módulos **Espaço reservado** (geladeira, fogão, máquina…) dá para escolher o .glb do
+eletrodoméstico no painel da direita: ele é copiado para a pasta do projeto e esticado para as
+medidas informadas (L × A × P). “Virar a frente 90°” corrige modelos que vêm de lado.
+
 ## Convenções
 
 * Tudo em **milímetros**. Na planta, X cresce para a direita e Z para baixo (vista de cima).

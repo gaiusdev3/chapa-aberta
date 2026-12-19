@@ -12,19 +12,23 @@ const iAbrir = args.indexOf('--abrir');
 const abrir = iAbrir >= 0 ? args[iAbrir + 1] : null;
 const porta = Number(args.find((a, i) => /^\d+$/.test(a) && args[i - 1] !== '--abrir') || process.env.PORT || 5178);
 const caminhoInicial = (p) => `http://localhost:${p}/${abrir ? `?abrir=${encodeURIComponent(abrir.replace(/\\/g, '/'))}` : ''}#maquete`;
-const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8' };
+const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8' };
 
 // Grava projetos só dentro de meus-projetos/ e só arquivos .json (a origem é sempre localhost).
-async function salvar(req, res) {
+async function salvar(req, res, binario = false) {
   const rel = new URL(req.url, 'http://x').searchParams.get('arquivo') || '';
   const dest = normalize(join(raiz, rel));
   const pasta = join(raiz, 'meus-projetos');
-  if (!dest.startsWith(pasta) || !dest.toLowerCase().endsWith('.json')) { res.writeHead(403).end('Só é permitido salvar .json em meus-projetos/'); return; }
+  const ext = binario ? '.glb' : '.json';
+  if (!dest.startsWith(pasta) || !dest.toLowerCase().endsWith(ext)) { res.writeHead(403).end(`Só é permitido salvar ${ext} em meus-projetos/`); return; }
   const host = req.headers.host || '';
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) { res.writeHead(403).end('host'); return; }
-  let corpo = '';
-  for await (const parte of req) { corpo += parte; if (corpo.length > 50e6) { res.writeHead(413).end(); return; } }
-  try { JSON.parse(corpo); } catch { res.writeHead(400).end('JSON inválido'); return; }
+  const partes = [];
+  let tam = 0;
+  for await (const parte of req) { partes.push(parte); tam += parte.length; if (tam > 200e6) { res.writeHead(413).end(); return; } }
+  const corpo = Buffer.concat(partes);
+  if (binario) { if (corpo.subarray(0, 4).toString() !== 'glTF') { res.writeHead(400).end('Não é um .glb'); return; } }
+  else { try { JSON.parse(corpo.toString('utf8')); } catch { res.writeHead(400).end('JSON inválido'); return; } }
   await mkdir(dirname(dest), { recursive: true });
   await writeFile(dest + '.tmp', corpo);
   await rename(dest + '.tmp', dest);
@@ -42,6 +46,7 @@ const servidor = createServer(async (req, res) => {
     let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (caminho === '/__chapa-aberta') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
     if (caminho === '/api/salvar' && req.method === 'PUT') { await salvar(req, res); return; }
+    if (caminho === '/api/arquivo' && req.method === 'PUT') { await salvar(req, res, true); return; }
     if (caminho.endsWith('/')) caminho += 'index.html';
     const arq = normalize(join(raiz, caminho));
     if (!arq.startsWith(raiz)) { res.writeHead(403).end(); return; }
