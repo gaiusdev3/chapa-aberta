@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { novoProjeto, criarModulo, localParaPlanta, plantaParaLocal, encostarNaParede, verificarProjeto, pecasDoModulo, plantaDeLevantamento, caixaNaPlanta, encaixarVizinhos } from '../src/core/projeto.js';
+import { ajustarNaParede, novoProjeto, criarModulo, localParaPlanta, plantaParaLocal, encostarNaParede, verificarProjeto, pecasDoModulo, plantaDeLevantamento, caixaNaPlanta, encaixarVizinhos } from '../src/core/projeto.js';
 
 test('transformação local ↔ planta é inversa', () => {
   for (const rot of [0, 90, 180, 270, 33]) {
@@ -82,4 +82,26 @@ test('soltar em cima do vizinho na mesma parede encosta na ponta livre', () => {
   pr.modulos.push(d);
   encaixarVizinhos(pr, d, pecasDoModulo(d, pr.config).dim);
   assert.equal(d.x, 1000);
+});
+
+test('medida que entra na parede é reduzida até encostar', () => {
+  const pr = novoProjeto(); // ambiente 3000 × 2400 (paredes por fora)
+  const m = criarModulo('aereo-basculante', { x: 2500, z: 0, rot: 0 });
+  m.params.largura = 793; // passa 293 mm da parede direita (x = 3000)
+  pr.modulos.push(m);
+  assert.deepEqual(ajustarNaParede(pr, m), { campo: 'largura', de: 793, para: 500 });
+  assert.equal(m.params.largura, 500);
+  assert.equal(ajustarNaParede(pr, m), null);
+  // girado 270° na parede direita, crescendo para +z até a parede da frente (z = 2400)
+  const a = criarModulo('aereo-1-porta', { x: 3000, z: 2000, rot: 270 });
+  a.params.largura = 700;
+  pr.modulos = [a];
+  assert.equal(ajustarNaParede(pr, a).para, 400);
+  // profundidade invadindo a parede oposta
+  const b = criarModulo('balcao-1-porta', { x: 1000, z: 0, rot: 0 });
+  b.params.profundidade = 2600;
+  pr.modulos = [b];
+  const r = ajustarNaParede(pr, b);
+  assert.equal(r.campo, 'profundidade');
+  assert.equal(pecasDoModulo(b, pr.config).dim.d, 2400);
 });

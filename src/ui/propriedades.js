@@ -1,9 +1,9 @@
 // Inspetor (cartão da direita): módulo selecionado ou resumo do projeto.
 import { estado, mudar, moduloSel, notificar, servidor } from './estado.js';
-import { pecasDoModulo, verificarProjeto, novoId, localParaPlanta } from '../core/projeto.js';
+import { pecasDoModulo, verificarProjeto, novoId, localParaPlanta, ajustarNaParede } from '../core/projeto.js';
 import { modeloPorId } from '../core/modelos.js';
 import { planoDeCorte } from '../core/nesting.js';
-import { esc, fmt, num } from './util.js';
+import { esc, fmt, num, aviso } from './util.js';
 import { icone } from './icones.js';
 
 const TIPOS_FRENTE = [['porta', 'Porta'], ['gaveta', 'Gaveta'], ['basculante', 'Basculante'], ['nicho', 'Nicho'], ['aberto', 'Aberto']];
@@ -149,6 +149,10 @@ function ligarModulo(el, m) {
         const alvo = estado.projeto.modulos.find((x) => x.id === m.id);
         if (inp.dataset.c === 'rot') alvo.rot = ((v % 360) + 360) % 360;
         else definir(alvo, inp.dataset.c, v);
+        if (['params.largura', 'params.profundidade', 'x', 'z', 'rot'].includes(inp.dataset.c)) {
+          const aj = ajustarNaParede(estado.projeto, alvo);
+          if (aj) setTimeout(() => aviso(`${aj.campo === 'largura' ? 'Largura' : 'Profundidade'} ajustada de ${fmt(aj.de)} para ${fmt(aj.para)} mm para encostar na parede.`, 4000));
+        }
         if (alvo.params.padroes?.puxador && !alvo.params.padroes.puxador.tipo) delete alvo.params.padroes.puxador;
         if (alvo.params.padroes?.puxador) alvo.params.padroes.puxador = { ...estado.projeto.config.padroes.puxador, ...alvo.params.padroes.puxador };
       });

@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { estado, mudar, marcarHistorico, notificar } from './estado.js';
-import { pecasDoModulo, caixaNaPlanta, localParaPlanta, criarModulo } from '../core/projeto.js';
+import { pecasDoModulo, caixaNaPlanta, localParaPlanta, criarModulo, ajustarNaParede } from '../core/projeto.js';
 import { posicionar, ehAlto } from './posicionar.js';
 import { fmt } from './util.js';
 
@@ -856,7 +856,7 @@ export class Cena {
     if (!p) return;
     estado.sel = m.id;
     if (!e.shiftKey) { estado.armado = null; this.gFantasma.clear(); }
-    mudar((pr) => { posicionar(m, p, e.altKey, pr); pr.modulos.push(m); });
+    mudar((pr) => { posicionar(m, p, e.altKey, pr); ajustarNaParede(pr, m); pr.modulos.push(m); });
     notificar('armado');
   }
 

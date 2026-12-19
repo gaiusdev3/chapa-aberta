@@ -1,6 +1,6 @@
 // Planta baixa interativa (SVG em milímetros).
 import { estado, mudar, marcarHistorico, notificar } from './estado.js';
-import { pecasDoModulo, cantosNaPlanta, caixaNaPlanta, localParaPlanta, folgasAteParedes, criarModulo } from '../core/projeto.js';
+import { pecasDoModulo, cantosNaPlanta, caixaNaPlanta, localParaPlanta, folgasAteParedes, criarModulo, ajustarNaParede } from '../core/projeto.js';
 import { posicionar, ehAlto } from './posicionar.js';
 import { modeloPorId } from '../core/modelos.js';
 import { esc, fmt } from './util.js';
@@ -126,6 +126,7 @@ export class Planta2D {
     estado.sel = m.id;
     mudar((pr) => {
       posicionar(m, p, alt, pr);
+      ajustarNaParede(pr, m);
       pr.modulos.push(m);
     });
     estado.sel = m.id;

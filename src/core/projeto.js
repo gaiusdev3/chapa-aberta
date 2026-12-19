@@ -195,6 +195,44 @@ export function encaixarVizinhos(projeto, mod, dim) {
   return total || null;
 }
 
+/**
+ * Se o módulo entra numa parede, reduz a largura (ponta direita) ou a profundidade (frente)
+ * até encostar nela. Devolve { campo, de, para } ou null. Usado ao editar medidas e ao inserir.
+ */
+export function ajustarNaParede(projeto, mod) {
+  const p = mod.params;
+  const tipo = p.tipo || 'caixa';
+  const g = pecasDoModulo(mod, projeto.config);
+  const dim = g.dim;
+  const bb = caixaNaPlanta(mod, dim);
+  let melhor = null;
+  for (const w of projeto.planta.paredes) {
+    if (!sobrepoe(bb, w.ret, 0.5)) continue;
+    // parede em coordenadas locais do módulo (giros de 90° → retângulo exato)
+    const cs = [[w.ret[0], w.ret[1]], [w.ret[2], w.ret[1]], [w.ret[2], w.ret[3]], [w.ret[0], w.ret[3]]].map(([x, z]) => plantaParaLocal(mod, x, z));
+    const lx0 = Math.min(...cs.map((c) => c.x)), lx1 = Math.max(...cs.map((c) => c.x));
+    const lz0 = Math.min(...cs.map((c) => c.z)), lz1 = Math.max(...cs.map((c) => c.z));
+    if (!(lx0 < dim.w - 0.5 && lx1 > 0.5 && lz0 < dim.d - 0.5 && lz1 > 0.5)) continue;
+    const opcoes = [];
+    // largura: a parede tem que começar depois da origem (ponta esquerda fica onde está)
+    const campoW = tipo === 'painel' && p.orientacao === 'lateral' ? null : 'largura';
+    if (campoW && lx0 > 100) opcoes.push({ campo: 'largura', corte: dim.w - lx0 });
+    // profundidade: a parede está na frente do módulo
+    if (!(tipo === 'painel' && p.orientacao === 'frontal') && lz0 > 100) opcoes.push({ campo: 'profundidade', corte: dim.d - lz0 });
+    // a menor redução que resolve esta parede; outras paredes são tratadas na recursão abaixo
+    const menor = opcoes.sort((a, b) => a.corte - b.corte)[0];
+    if (menor) { melhor = menor; break; }
+  }
+  if (!melhor) return null;
+  const de = Number(p[melhor.campo]);
+  const para = Math.floor((de - melhor.corte) * 10) / 10;
+  if (para < 100 || para >= de) return null;
+  p[melhor.campo] = para;
+  // se ainda colide (ex.: duas paredes), tenta de novo
+  const resto = ajustarNaParede(projeto, mod);
+  return resto && resto.campo === melhor.campo ? { campo: melhor.campo, de, para: resto.para } : { campo: melhor.campo, de, para };
+}
+
 /** Conferência: colisões com paredes, outros módulos, portas e janelas. */
 export function verificarProjeto(projeto) {
   const avisos = [];
