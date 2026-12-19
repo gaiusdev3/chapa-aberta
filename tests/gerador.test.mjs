@@ -10,7 +10,7 @@ test('todos os modelos da biblioteca geram peças sem erro', () => {
     const mod = criarModulo(m.id);
     const g = pecasDoModulo(mod, cfg);
     assert.equal(g.erro, null, `${m.id}: ${g.erro}`);
-    if (m.params.tipo !== 'espaco') assert.ok(g.pecas.length > 0, m.id);
+    if (!['espaco', 'tampo'].includes(m.params.tipo)) assert.ok(g.pecas.length > 0, m.id);
     for (const p of g.pecas) {
       assert.ok(p.comprimento > 0 && p.largura > 0, `${m.id} ${p.nome}`);
       for (const f of p.furos) {
@@ -73,4 +73,32 @@ test('todasAsPecas numera peças por módulo', () => {
   pr.modulos.push(criarModulo('aereo-1-porta'));
   const ps = todasAsPecas(pr);
   assert.ok(ps.every((p) => p.id.startsWith(pr.modulos[0].id)));
+});
+
+test('balcão de canto: frente fixa no lado cego e porta no resto', () => {
+  const g = pecasDoModulo(criarModulo('balcao-canto-cego'), cfg);
+  const fixa = g.pecas.find((p) => p.nome === 'Frente fixa (canto cego)');
+  const porta = g.pecas.find((p) => p.nome === 'Porta');
+  assert.equal(fixa.largura, 598.5);           // 600 - folga externa 1,5
+  assert.equal(porta.largura, 1000 - 1.5 - 600 - 3); // 395,5
+  assert.equal(fixa.box.x, 1.5);
+  assert.equal(porta.box.x, 603);
+  assert.ok(porta.box.x >= fixa.box.x + fixa.box.w);
+  assert.equal(g.ferragens['dobradica-35'], 2);
+});
+
+test('tampo de porcelanato não entra no corte e vira item à parte', () => {
+  const m = criarModulo('tampo-porcelanato');
+  const g = pecasDoModulo(m, cfg);
+  assert.equal(g.pecas.length, 0);
+  assert.deepEqual(g.dim, { w: 1200, h: 30, d: 600 });
+  assert.match(g.extras[0], /0,72 m²/);
+});
+
+test('puxador dourado conta a ferragem certa', () => {
+  const m = criarModulo('balcao-2-portas');
+  m.params.padroes = { puxador: { ...cfg.padroes.puxador, tipo: 'barra', acabamento: 'dourado' } };
+  const g = pecasDoModulo(m, cfg);
+  assert.equal(g.ferragens['puxador-barra-128-dourado'], 2);
+  assert.equal(g.ferragens['puxador-barra-128'], undefined);
 });

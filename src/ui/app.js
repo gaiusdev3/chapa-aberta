@@ -10,7 +10,7 @@ import { aplicarIcones, icone } from './icones.js';
 import { $, $$, esc, fmt, baixar, aviso, slug } from './util.js';
 
 const VISTAS = ['maquete', 'andar', 'planta'];
-const PAGINAS = { imovel: paginaImovel, pecas: paginaPecas, corte: paginaCorte, orcamento: paginaOrcamento, exportar: (el) => paginaExportar(el, { png: () => cena.png() }), config: paginaConfig };
+const PAGINAS = { imovel: (el) => paginaImovel(el, { itensGlb: () => cena.itensGlb || [] }), pecas: paginaPecas, corte: paginaCorte, orcamento: paginaOrcamento, exportar: (el) => paginaExportar(el, { png: () => cena.png() }), config: paginaConfig };
 const DICAS = {
   maquete: 'Arraste para girar · botão direito desloca · roda aproxima · clique num móvel para editar, arraste para mover',
   andar: 'Arraste para olhar · WASD ou setas para andar · clique num móvel para editar · Esc volta à maquete',
@@ -72,7 +72,7 @@ function irPara(modo) {
   $('#planta2d').hidden = modo !== 'planta';
   $('#ferramentas').hidden = !vista;
   $$('.so-maquete').forEach((b) => { b.hidden = modo !== 'maquete' || (b.id === 'btExistentes' && !cena.temGlb); });
-  $$('.so-planta').forEach((b) => { b.hidden = modo !== 'planta'; });
+  $$('.so-planta').forEach((b) => { b.hidden = modo !== 'planta' && modo !== 'maquete'; });
   $$('.so-andar').forEach((b) => { b.hidden = modo !== 'andar'; });
   $('#btCatalogo').hidden = modo === 'andar';
   $('#focoAmbiente').hidden = modo === 'andar';
@@ -216,7 +216,12 @@ function ligarFerramentas() {
   $('#btCorte').onclick = () => { cena.alternarCorte(); $('#btCorte').setAttribute('aria-pressed', String(cena.cortado)); };
   $('#btOposta').onclick = () => cena.vistaOposta();
   $('#btExistentes').onclick = () => { cena.alternarExistentes(); $('#btExistentes').setAttribute('aria-pressed', String(cena.existentes)); };
-  $('#btAereos').onclick = () => { planta.mostrarAereos = !planta.mostrarAereos; $('#btAereos').setAttribute('aria-pressed', String(planta.mostrarAereos)); planta.render(); };
+  $('#btAereos').onclick = () => {
+    planta.mostrarAereos = !planta.mostrarAereos;
+    cena.semAereos = !planta.mostrarAereos;
+    $('#btAereos').setAttribute('aria-pressed', String(planta.mostrarAereos));
+    planta.render(); cena.construirModulos();
+  };
   $('#focoAmbiente').onchange = (e) => {
     const i = e.target.value;
     const rets = i === '' ? null : estado.projeto.planta.ambientes[+i].rets;

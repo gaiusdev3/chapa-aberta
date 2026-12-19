@@ -8,6 +8,8 @@ export const CHAPAS_PADRAO = [
   { id: 'mdf15-ru', nome: 'MDF 15 mm RU Branco (resistente à umidade)', espessura: 15, comprimento: 2750, largura: 1850, veio: false, preco: 349, cor: '#eef0ea', fita: 'fita-branca-22' },
   { id: 'mdf15-amadeirado', nome: 'MDF 15 mm Amadeirado (Freijó)', espessura: 15, comprimento: 2750, largura: 1850, veio: true, preco: 379, cor: '#b88a5a', fita: 'fita-freijo-22' },
   { id: 'mdf18-amadeirado', nome: 'MDF 18 mm Amadeirado (Freijó)', espessura: 18, comprimento: 2750, largura: 1850, veio: true, preco: 429, cor: '#b88a5a', fita: 'fita-freijo-22' },
+  { id: 'mdf18-azul', nome: 'MDF 18 mm Azul Marinho', espessura: 18, comprimento: 2750, largura: 1850, veio: false, preco: 469, cor: '#1f2d4a', fita: 'fita-azul-22' },
+  { id: 'mdf15-azul', nome: 'MDF 15 mm Azul Marinho', espessura: 15, comprimento: 2750, largura: 1850, veio: false, preco: 419, cor: '#1f2d4a', fita: 'fita-azul-22' },
   { id: 'mdf15-grafite', nome: 'MDF 15 mm Grafite', espessura: 15, comprimento: 2750, largura: 1850, veio: false, preco: 359, cor: '#4a4d52', fita: 'fita-grafite-22' },
   { id: 'mdf6-branco', nome: 'MDF 6 mm Branco (fundos)', espessura: 6, comprimento: 2750, largura: 1850, veio: false, preco: 139, cor: '#e9e7e1', fita: null },
   { id: 'hdf3-branco', nome: 'HDF 3 mm Branco (fundos)', espessura: 3, comprimento: 2750, largura: 1850, veio: false, preco: 79, cor: '#e9e7e1', fita: null },
@@ -16,6 +18,7 @@ export const CHAPAS_PADRAO = [
 export const FITAS_PADRAO = [
   { id: 'fita-branca-22', nome: 'Fita de borda PVC Branca 22 mm', preco: 1.1 },
   { id: 'fita-freijo-22', nome: 'Fita de borda PVC Freijó 22 mm', preco: 1.6 },
+  { id: 'fita-azul-22', nome: 'Fita de borda PVC Azul Marinho 22 mm', preco: 1.8 },
   { id: 'fita-grafite-22', nome: 'Fita de borda PVC Grafite 22 mm', preco: 1.4 },
 ];
 
@@ -31,6 +34,7 @@ export const FERRAGENS_PADRAO = {
   'corredica-550': { nome: 'Corrediça telescópica 550 mm', un: 'par', preco: 49 },
   'puxador-perfil': { nome: 'Puxador perfil de alumínio', un: 'm', preco: 48 },
   'puxador-barra-128': { nome: 'Puxador barra 128 mm', un: 'un', preco: 14 },
+  'puxador-barra-128-dourado': { nome: 'Puxador barra 128 mm dourado', un: 'un', preco: 32 },
   'puxador-botao': { nome: 'Puxador botão', un: 'un', preco: 6 },
   'pe-regulavel': { nome: 'Pé regulável plástico 100–150 mm', un: 'un', preco: 3.8 },
   'clip-rodape': { nome: 'Clip de rodapé para pé regulável', un: 'un', preco: 0.9 },
@@ -56,7 +60,7 @@ export const PADROES_CONSTRUTIVOS = {
   dobradica: { diam: 35, prof: 13, distBorda: 22.5, distPonta: 100 },
   pinoPrateleira: { diam: 5, prof: 10, distBorda: 37 },
   minifix: { tamborDiam: 15, tamborProf: 12.5, tamborDistPonta: 24, pinoDiam: 5, pinoProf: 11, distBorda: 37 },
-  puxador: { tipo: 'perfil', entreFuros: 128, diam: 5, distBorda: 40 },
+  puxador: { tipo: 'perfil', entreFuros: 128, diam: 5, distBorda: 40, acabamento: 'inox' },
 };
 
 export function indexar(lista) {

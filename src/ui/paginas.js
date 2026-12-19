@@ -4,11 +4,11 @@ import { listaConsolidada, listaCSV, orcamento, resumoFitas, resumoFerragens } f
 import { planoDeCorte, pontoNaChapa } from '../core/nesting.js';
 import { dxfDaChapa, gcodeDaChapa, etiquetasCSV } from '../core/cnc.js';
 import { macroFreeCAD } from '../core/freecad.js';
-import { plantaRetangular, plantaDeLevantamento, ehLevantamento, configPadrao, todasAsPecas } from '../core/projeto.js';
+import { plantaRetangular, plantaDeLevantamento, ehLevantamento, configPadrao, todasAsPecas, pecasDoModulo } from '../core/projeto.js';
 import { esc, fmt, moeda, pct, baixar, aviso, slug, corPorTexto, num } from './util.js';
 
 // ---------------- Planta ----------------
-export function paginaImovel(el) {
+export function paginaImovel(el, ctx = {}) {
   const pl = estado.projeto.planta;
   const linhaRet = (r) => r.map((v) => `<td><input type="number" step="any" value="${v}"></td>`).join('');
   const a3 = estado.projeto.ambiente3d;
@@ -36,6 +36,7 @@ export function paginaImovel(el) {
       <div class="campo"><label>Origem X / Z do .glb na planta (mm)</label><span><input id="ogX" type="number" value="${og[0]}" style="width:80px"> <input id="ogZ" type="number" value="${og[1]}" style="width:80px"></span></div>
       <label class="btn peq">Escolher .glb…<input type="file" id="arqGlb" accept=".glb,model/gltf-binary" hidden></label>
       ${a3 ? '<button class="btn peq perigo" id="tirarGlb">Remover modelo</button>' : ''}
+      ${a3 && (ctx.itensGlb?.() || []).length ? `<p class="resumo" style="margin:10px 0 4px">Itens existentes no modelo (desmarque o que vai ser retirado na obra):</p>${ctx.itensGlb().map((n) => `<label class="chk" style="display:flex;margin:3px 0"><input type="checkbox" data-item-glb="${esc(n)}" ${(a3.ocultar || []).includes(n) ? '' : 'checked'}> ${esc(n)}</label>`).join('')}` : ''}
     </div>
     <div class="cartao">
       <span>Pé-direito geral (mm)</span>
@@ -92,6 +93,11 @@ export function paginaImovel(el) {
   };
   const og2 = () => [num(el.querySelector('#ogX').value), num(el.querySelector('#ogZ').value)];
   el.querySelector('#ogX').onchange = el.querySelector('#ogZ').onchange = () => mudar((pr) => { if (pr.ambiente3d) pr.ambiente3d.origemMm = og2(); else pr.planta.origemGlbMm = og2(); }, { oque: 'ambiente' });
+  el.querySelectorAll('[data-item-glb]').forEach((c) => c.addEventListener('change', () => mudar((pr) => {
+    const o = new Set(pr.ambiente3d.ocultar || []);
+    if (c.checked) o.delete(c.dataset.itemGlb); else o.add(c.dataset.itemGlb);
+    pr.ambiente3d.ocultar = [...o];
+  }, { oque: 'modulos' })));
   el.querySelector('#tirarGlb')?.addEventListener('click', () => mudar((pr) => { delete pr.ambiente3d; }, { oque: 'ambiente' }));
   el.querySelector('#arqGlb').onchange = async (e) => {
     const f = e.target.files[0];
@@ -245,8 +251,10 @@ function extrasHtml(pr) {
   const notas = new Set();
   for (const m of pr.modulos) {
     const p = m.params;
+    const g = pecasDoModulo(m, pr.config);
+    if (g.tampo) { for (const x of g.extras) notas.add(x); continue; }
     if (p.observacao) notas.add(`${m.nome}: ${p.observacao}`);
-    if (p.tipo === 'caixa' && p.topo === 'travessas' && !p.suspenso) notas.add('Balcões com travessas: tampo/bancada de pedra a medir no local depois da montagem.');
+    if (p.tipo === 'caixa' && p.topo === 'travessas' && !p.suspenso && !pr.modulos.some((x) => x.params.tipo === 'tampo')) notas.add('Balcões com travessas: tampo/bancada de pedra a medir no local depois da montagem.');
   }
   for (const n of notas) out.push(`<li>${esc(n)}</li>`);
   return out.length ? `<h3>Itens fora da lista</h3><ul class="resumo">${out.join('')}</ul>` : '';

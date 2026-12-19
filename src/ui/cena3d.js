@@ -169,6 +169,7 @@ export class Cena {
     const pr = estado.projeto;
     this.limpar(this.gAmbiente);
     this.temGlb = false;
+    this.itensGlb = [];
     if (pr.ambiente3d && (pr.ambiente3d.url || pr.ambiente3d.dados)) {
       try { await this.carregarGlb(pr); this.temGlb = true; }
       catch (err) { console.warn('Modelo 3D do imóvel não abriu, usando a planta.', err); this.ambienteProcedural(); }
@@ -200,7 +201,13 @@ export class Cena {
       m.receiveShadow = true;
       if (m.material.transparent) m.material.depthWrite = false;
     });
-    for (const o of g.children) o.userData.classe ||= o.userData.extras?.classe;
+    this.itensGlb = [];
+    for (const o of g.children) {
+      o.userData.classe ||= o.userData.extras?.classe;
+      o.userData.nomeOriginal = o.userData.name || o.name;
+      if (o.userData.classe === 'equipamento') this.itensGlb.push(o.userData.nomeOriginal);
+    }
+    this.raizGlb = g;
     this.gAmbiente.add(g);
   }
 
@@ -346,10 +353,12 @@ export class Cena {
   camadas() {
     const andar = this.modo === 'andar';
     const corte = this.cortado && !andar;
+    const limpa = (x) => String(x || '').replace(/\s/g, '_').replace(/[[\].:/]/g, '');
+    const ocultos = new Set((estado.projeto.ambiente3d?.ocultar || []).map(limpa));
     this.gAmbiente.traverse((o) => {
       const cl = o.userData.classe;
       if (cl === 'teto') o.visible = andar;
-      if (cl === 'equipamento') o.visible = this.existentes;
+      if (cl === 'equipamento') o.visible = this.existentes && !ocultos.has(limpa(o.userData.nomeOriginal));
       if (cl === 'sombra' || cl === 'laje') o.visible = !andar;
       if (cl === 'topo') o.visible = !corte;
       if (o.isMesh) {
@@ -414,6 +423,12 @@ export class Cena {
       const geo = new THREE.BoxGeometry(g.dim.w * M, g.dim.h * M, g.dim.d * M);
       const mat = new THREE.MeshStandardMaterial({ color: g.erro ? 0xe57373 : 0x9fb3b0, transparent: true, opacity: 0.22, depthWrite: false });
       add(geo, mat, g.dim.w / 2 * M, g.dim.h / 2 * M, g.dim.d / 2 * M);
+    }
+    for (const v of g.visual || []) {
+      const b = v.box;
+      this.matsTampo ||= {};
+      const mt = this.matsTampo[v.cor] ||= Object.assign(new THREE.MeshStandardMaterial({ color: new THREE.Color(v.cor), roughness: 0.18, metalness: 0.02 }), { compartilhado: true });
+      add(new THREE.BoxGeometry(b.w * M, b.h * M, b.d * M), mt, (b.x + b.w / 2) * M, (b.y + b.h / 2) * M, (b.z + b.d / 2) * M);
     }
     for (const p of g.pecas) {
       const b = p.box;
@@ -480,7 +495,9 @@ export class Cena {
     if (pux.tipo === 'cava' || pux.tipo === 'nenhum') return;
     const b = p.box;
     const z = (b.z + b.d) * M;
-    const al = this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xc9ccce, roughness: 0.3, metalness: 0.75 }), { compartilhado: true });
+    const al = pux.acabamento === 'dourado'
+      ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd6ae5c, roughness: 0.32, metalness: 0.35, emissive: 0x3a2808, emissiveIntensity: 0.35 }), { compartilhado: true }))
+      : (this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xcfd2d4, roughness: 0.3, metalness: 0.35 }), { compartilhado: true }));
     const aereo = !!m.params.aereo || Number(m.params.elevacao || 0) >= 900;
     const gaveta = p.nome.startsWith('Frente de gaveta');
     if (pux.tipo === 'perfil') {
@@ -508,6 +525,7 @@ export class Cena {
     this.alvos = [];
     this.selG = null;
     for (const m of estado.projeto.modulos) {
+      if (this.semAereos && this.modo === 'maquete' && ehAlto(m) && m.id !== estado.sel) continue;
       const { grupo, g } = this.grupoDoModulo(m);
       this.gModulos.add(grupo);
       if (m.id === estado.sel) this.selG = { m, g };
@@ -521,6 +539,7 @@ export class Cena {
       this.construirAmbiente().then(() => { if (!this.enquadradoUmaVez) { this.enquadrar(); this.enquadradoUmaVez = true; } });
     }
     this.construirModulos();
+    if (this.raizGlb) this.camadas();
     if (this.modo === 'andar') this.desenharMapa();
   }
 

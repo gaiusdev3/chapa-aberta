@@ -240,7 +240,7 @@ export function gerarCaixa(modulo, cfg) {
     if (pux.tipo === 'perfil') addFerragem(ctx, 'puxador-perfil', r1(opts.compPerfil / 1000));
     else if (pux.tipo === 'botao') { addFerragem(ctx, 'puxador-botao', 1); pc.furos.push({ ...opts.ponto, diam: pux.diam, prof: pc.espessura }); }
     else if (pux.tipo === 'barra') {
-      addFerragem(ctx, 'puxador-barra-128', 1);
+      addFerragem(ctx, pux.acabamento === 'dourado' ? 'puxador-barra-128-dourado' : 'puxador-barra-128', 1);
       const { x, y } = opts.ponto, d = pux.entreFuros / 2;
       if (horizontalBar) { pc.furos.push({ x: x - d, y, diam: pux.diam, prof: pc.espessura }, { x: x + d, y, diam: pux.diam, prof: pc.espessura }); }
       else { pc.furos.push({ x: x - d, y, diam: pux.diam, prof: pc.espessura }, { x: x + d, y, diam: pux.diam, prof: pc.espessura }); }
@@ -251,8 +251,21 @@ export function gerarCaixa(modulo, cfg) {
   zonas.forEach((z, i) => {
     const h = z.h;
     if (z.tipo === 'porta') {
-      const n = Number(z.portas) || (L > 600 ? 2 : 1);
-      const w = (L - 2 * fo - (n - 1) * g) / n;
+      // Canto cego: faixa de frente fixa no lado que fica escondido atrás do outro braço do L.
+      const cego = Math.max(0, Number(z.cego || 0));
+      const ladoCego = z.ladoCego === 'dir' ? 'dir' : 'esq';
+      let x0 = fo, livre = L - 2 * fo;
+      if (cego > 0) {
+        const wf = cego - fo;
+        if (wf < 50 || L - fo - cego - g < 200) throw new ErroModulo(`Canto cego de ${cego} mm não deixa espaço para a porta. Aumente a largura do módulo.`);
+        peca(ctx, { nome: 'Frente fixa (canto cego)', papel: 'frente', c: h, l: wf, fitas: TODAS, obs: 'Fixada por dentro com cantoneiras',
+          box: { x: ladoCego === 'esq' ? fo : L - cego, y: z.yBot, z: zFrente, w: wf, h, d: ef } });
+        addFerragem(ctx, 'cantoneira-l', 2);
+        livre = L - fo - cego - g;
+        x0 = ladoCego === 'esq' ? cego + g : fo;
+      }
+      const n = Number(z.portas) || (livre > 600 ? 2 : 1);
+      const w = (livre - (n - 1) * g) / n;
       if (w > 650) ctx.avisos.push(`Porta com ${r1(w)} mm de largura: acima de 600 mm a porta tende a empenar. Use 2 portas.`);
       for (let k = 0; k < n; k++) {
         const ladoEsq = n === 2 ? k === 0 : (z.lado || 'esq') === 'esq';
@@ -263,7 +276,7 @@ export function gerarCaixa(modulo, cfg) {
         const furos = posicoesAoLongo(h, nd, dob.distPonta).map((x) => ({ x, y: yDob, diam: dob.diam, prof: dob.prof }));
         const nome = n === 1 ? 'Porta' : (k === 0 ? 'Porta esquerda' : 'Porta direita');
         const pc = peca(ctx, { nome, papel: 'frente', c: h, l: w, fitas: TODAS, furos,
-          box: { x: fo + k * (w + g), y: z.yBot, z: zFrente, w, h, d: ef } });
+          box: { x: x0 + k * (w + g), y: z.yBot, z: zFrente, w, h, d: ef } });
         pc.dobradica = ladoEsq ? 'esq' : 'dir';
         addFerragem(ctx, 'dobradica-35', nd);
         const yPux = ladoEsq ? pux.distBorda : w - pux.distBorda;
@@ -343,9 +356,23 @@ export function gerarPainel(modulo, cfg) {
   return { pecas: ctx.pecas, ferragens: ctx.ferragens, avisos: ctx.avisos, extras: ctx.extras, dim: { w: box.w, h: box.h, d: box.d }, zonas: [] };
 }
 
+/** Tampo/bancada de pedra ou porcelanato: aparece no 3D e no orçamento como item a encomendar, não entra no corte de MDF. */
+export function gerarTampo(modulo) {
+  const p = modulo.params;
+  const L = Number(p.largura), D = Number(p.profundidade), E = Number(p.altura || 30);
+  if (!(L > 0 && D > 0 && E > 0)) throw new ErroModulo('Largura, profundidade e espessura do tampo precisam ser maiores que zero.');
+  const area = Math.round((L * D) / 1e4) / 100;
+  const nome = p.nomeMaterial || 'Tampo';
+  const extras = [`${nome}: ${r1(L)} × ${r1(D)} mm, ${r1(E)} mm de espessura (${String(area).replace('.', ',')} m²) — encomendar à parte.`];
+  if (p.observacao) extras.push(p.observacao);
+  return { pecas: [], ferragens: {}, avisos: [], extras, dim: { w: L, h: E, d: D }, zonas: [], tampo: true,
+    visual: [{ box: { x: 0, y: 0, z: 0, w: L, h: E, d: D }, cor: p.cor || '#f1f0ec' }] };
+}
+
 export function gerarModulo(modulo, cfg) {
   const tipo = modulo.params?.tipo || 'caixa';
   if (tipo === 'painel') return gerarPainel(modulo, cfg);
+  if (tipo === 'tampo') return gerarTampo(modulo, cfg);
   if (tipo === 'espaco') {
     const p = modulo.params;
     return { pecas: [], ferragens: {}, avisos: [], extras: p.observacao ? [p.observacao] : [],

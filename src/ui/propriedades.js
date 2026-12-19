@@ -57,6 +57,12 @@ export function renderInspetor(el) {
     h.push(campoNum('Altura do chão', 'params.elevacao', p.elevacao));
     h.push(campoSel('Material de', 'params.papel', p.papel, [['frente', 'Frente'], ['caixa', 'Caixa']]));
     h.push('<p class="nota">A espessura vem do material escolhido.</p>');
+  } else if (tipo === 'tampo') {
+    h.push(`<div class="campo"><label>Material</label><input type="text" data-c="params.nomeMaterial" data-t="txt" value="${esc(p.nomeMaterial || '')}"></div>`);
+    h.push(trioNum([['Comprimento', 'params.largura', p.largura], ['Espessura', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
+    h.push(campoNum('Altura do chão (embaixo)', 'params.elevacao', p.elevacao));
+    h.push(`<div class="campo"><label>Cor</label><input type="color" data-c="params.cor" data-t="txt" value="${esc(p.cor || '#f1f0ec')}"></div>`);
+    h.push(`<p class="nota">Superfície pronta a ${fmt(num(p.elevacao) + num(p.altura))} mm do chão. Não entra no corte de MDF: aparece no orçamento como item a encomendar.</p>`);
   } else if (tipo === 'espaco') {
     h.push(`<div class="campo"><label>Rótulo</label><input type="text" data-c="params.rotulo" data-t="txt" value="${esc(p.rotulo || '')}"></div>`);
     h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
@@ -95,6 +101,12 @@ export function renderInspetor(el) {
     h.push(campoChk('Fundo', 'params.fundo', p.fundo !== false));
     if (num(p.rodape) > 0) h.push(campoChk('Rodapé frontal', 'params.rodapeFrontal', p.rodapeFrontal !== false));
     h.push(campoSel('Puxador', 'params.padroes.puxador.tipo', p.padroes?.puxador?.tipo || '', [['', `Padrão (${pr.config.padroes.puxador.tipo})`], ['perfil', 'Perfil de alumínio'], ['barra', 'Barra 128 mm'], ['botao', 'Botão'], ['cava', 'Cava / usinado'], ['nenhum', 'Sem puxador']]));
+    if (p.padroes?.puxador?.tipo && !['cava', 'nenhum'].includes(p.padroes.puxador.tipo)) h.push(campoSel('Acabamento do puxador', 'params.padroes.puxador.acabamento', p.padroes.puxador.acabamento || 'inox', [['inox', 'Inox / alumínio'], ['dourado', 'Dourado']]));
+    const iPorta = (p.frentes || []).findIndex((f) => f.tipo === 'porta');
+    if (iPorta >= 0) {
+      h.push(campoNum('Canto cego (mm)', `params.frentes.${iPorta}.cego`, p.frentes[iPorta].cego || 0));
+      if (num(p.frentes[iPorta].cego) > 0) h.push(campoSel('Lado do canto cego', `params.frentes.${iPorta}.ladoCego`, p.frentes[iPorta].ladoCego || 'esq', [['esq', 'Esquerda'], ['dir', 'Direita']]));
+    }
     h.push(campoSel('Caixa', 'params.materiais.caixa', p.materiais?.caixa || '', optMat));
     h.push(campoSel('Frentes', 'params.materiais.frente', p.materiais?.frente || '', optMat));
     h.push(campoSel('Fundo', 'params.materiais.fundo', p.materiais?.fundo || '', optMat));

@@ -63,7 +63,7 @@ export class Planta2D {
   }
 
   moduloEm(p) {
-    const lista = estado.projeto.modulos.slice().reverse();
+    const lista = estado.projeto.modulos.slice().reverse().sort((a, b) => (a.params.tipo === 'tampo') - (b.params.tipo === 'tampo'));
     for (const m of lista) {
       const g = pecasDoModulo(m, estado.projeto.config);
       if (!this.mostrarAereos && ehAlto(m)) continue;
@@ -163,7 +163,8 @@ export class Planta2D {
       out.push(`<text x="${(x0 + x1) / 2}" y="${(z0 + z1) / 2}" font-size="${fs * 0.8}" fill="#2f7d73" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="#fff" stroke-width="${2 * px}" paint-order="stroke">${esc(a.id)}</text>`);
     }
     // módulos: baixos primeiro, depois os altos (aéreos)
-    const mods = pr.modulos.slice().sort((a, b) => (ehAlto(a) ? 1 : 0) - (ehAlto(b) ? 1 : 0));
+    const ordem = (m) => (m.params.tipo === 'tampo' ? -1 : (ehAlto(m) ? 1 : 0));
+    const mods = pr.modulos.slice().sort((a, b) => ordem(a) - ordem(b));
     for (const m of mods) {
       if (!this.mostrarAereos && ehAlto(m) && m.id !== estado.sel) continue;
       out.push(this.desenharModulo(m, config, px, fs, m.id === estado.sel));
@@ -192,6 +193,10 @@ export class Planta2D {
     const pts = c.map((p) => `${p.x},${p.z}`).join(' ');
     const alto = ehAlto(m);
     const esp = g.espaco;
+    if (g.tampo) {
+      const ptsT = c.map((q) => `${q.x},${q.z}`).join(' ');
+      return `<g data-id="${esc(m.id)}"><polygon points="${ptsT}" fill="rgba(240,238,232,.55)" stroke="${sel ? '#0a8f84' : '#9a958c'}" stroke-width="${(sel ? 2.5 : 1) * px}" stroke-dasharray="${8 * px} ${4 * px}"/></g>`;
+    }
     const fill = esp ? 'url(#hachEsp)' : (g.erro ? '#f3c7c2' : (alto ? 'rgba(0,121,112,.10)' : '#e6d3b8'));
     const stroke = sel ? '#0a8f84' : (alto ? '#3f8f86' : '#8a6a45');
     const out = [`<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${(sel ? 2.5 : 1.2) * px}" ${alto ? `stroke-dasharray="${6 * px} ${4 * px}"` : ''}/>`];
