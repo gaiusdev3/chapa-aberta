@@ -504,7 +504,9 @@ export class Cena {
     if (pux.tipo === 'cava' || pux.tipo === 'nenhum') return;
     const b = p.box;
     const z = (b.z + b.d) * M;
-    const al = pux.acabamento === 'dourado'
+    const al = pux.acabamento === 'champanhe'
+      ? (this.matChampanhe ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xdcc3a0, roughness: 0.42, metalness: 1, envMapIntensity: 2 }), { compartilhado: true }))
+      : pux.acabamento === 'dourado'
       ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd8ad55, roughness: 0.25, metalness: 1, envMapIntensity: 2.2 }), { compartilhado: true }))
       : (this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd6d9db, roughness: 0.25, metalness: 1, envMapIntensity: 2 }), { compartilhado: true }));
     const aereo = !!m.params.aereo || Number(m.params.elevacao || 0) >= 900;
@@ -518,6 +520,22 @@ export class Cena {
       const x = gaveta ? b.x + b.w / 2 : (p.dobradica === 'esq' ? b.x + b.w - 40 : b.x + 40);
       const y = gaveta ? b.y + b.h / 2 : (aereo ? b.y + 70 : b.y + b.h - 70);
       add(new THREE.CylinderGeometry(12 * M, 12 * M, 22 * M, 16).rotateX(Math.PI / 2), al, x * M, y * M, z + 11 * M, false, false);
+      return;
+    }
+    if (pux.tipo === 'concha') {
+      const comp = 125, r = 17;
+      const geo = new THREE.CylinderGeometry(r * M, r * M, comp * M, 20, 1, true, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2);
+      const lado = new THREE.CircleGeometry(r * M, 20, Math.PI / 2, Math.PI);
+      let x, y;
+      if (gaveta || p.nome === 'Porta basculante') { x = b.x + b.w / 2; y = b.y + b.h - Math.min(60, b.h / 2); if (p.nome === 'Porta basculante') y = b.y + 45; }
+      else { x = p.dobradica === 'esq' ? b.x + b.w - 40 - comp / 2 : b.x + 40 + comp / 2; y = aereo ? b.y + 60 : b.y + b.h - 60; }
+      const mat = al.clone(); mat.side = THREE.DoubleSide; mat.compartilhado = false;
+      add(geo, mat, x * M, y * M, z + 1 * M, false, false);
+      for (const sx of [-1, 1]) {
+        const tampa = add(lado.clone().rotateY(sx * Math.PI / 2), mat, (x + sx * comp / 2) * M, y * M, z + 1 * M, false, false);
+        void tampa;
+      }
+      add(new THREE.BoxGeometry((comp + 24) * M, 22 * M, 3 * M), al, x * M, (y + 6) * M, z + 1.5 * M, false, false);
       return;
     }
     const L = 150;

@@ -245,6 +245,17 @@ export function gerarCaixa(modulo, cfg) {
       if (horizontalBar) { pc.furos.push({ x: x - d, y, diam: pux.diam, prof: pc.espessura }, { x: x + d, y, diam: pux.diam, prof: pc.espessura }); }
       else { pc.furos.push({ x: x - d, y, diam: pux.diam, prof: pc.espessura }, { x: x + d, y, diam: pux.diam, prof: pc.espessura }); }
     }
+    else if (pux.tipo === 'concha') {
+      // concha sempre na horizontal; furos a 96 mm (ou entreFuros) entre centros
+      addFerragem(ctx, `puxador-concha-${pux.acabamento || 'inox'}`, 1);
+      const d = (pux.entreFurosConcha || 96) / 2;
+      const { x, y } = opts.ponto;
+      if (horizontalBar) pc.furos.push({ x: x - d, y, diam: pux.diam, prof: pc.espessura }, { x: x + d, y, diam: pux.diam, prof: pc.espessura });
+      else {
+        const yc = Math.min(Math.max(y, d + 10), pc.largura - d - 10);
+        pc.furos.push({ x, y: yc - d, diam: pux.diam, prof: pc.espessura }, { x, y: yc + d, diam: pux.diam, prof: pc.espessura });
+      }
+    }
     // 'cava' / 'nenhum': sem ferragem
   };
   const zFrente = P;

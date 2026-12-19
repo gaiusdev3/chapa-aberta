@@ -102,3 +102,19 @@ test('puxador dourado conta a ferragem certa', () => {
   assert.equal(g.ferragens['puxador-barra-128-dourado'], 2);
   assert.equal(g.ferragens['puxador-barra-128'], undefined);
 });
+
+test('puxador concha: dois furos a 96 mm dentro da frente e ferragem pelo acabamento', () => {
+  for (const id of ['balcao-gaveteiro-3', 'balcao-2-portas', 'aereo-1-porta']) {
+    const m = criarModulo(id);
+    m.params.padroes = { puxador: { ...cfg.padroes.puxador, tipo: 'concha', acabamento: 'champanhe' } };
+    const g = pecasDoModulo(m, cfg);
+    const frentes = g.pecas.filter((p) => /^(Porta|Frente de gaveta)/.test(p.nome));
+    assert.equal(g.ferragens['puxador-concha-champanhe'], frentes.length, id);
+    for (const f of frentes) {
+      const fs = f.furos.filter((x) => x.diam === 5);
+      assert.equal(fs.length, 2, `${id} ${f.nome}`);
+      assert.equal(Math.hypot(fs[0].x - fs[1].x, fs[0].y - fs[1].y), 96);
+      for (const x of fs) assert.ok(x.x >= 0 && x.x <= f.comprimento && x.y >= 0 && x.y <= f.largura);
+    }
+  }
+});
