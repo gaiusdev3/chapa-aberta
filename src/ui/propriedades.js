@@ -1,19 +1,17 @@
-// Painel lateral: propriedades do módulo selecionado ou resumo do projeto.
+// Inspetor (cartão da direita): módulo selecionado ou resumo do projeto.
 import { estado, mudar, moduloSel, notificar } from './estado.js';
-import { pecasDoModulo, verificarProjeto, novoId, caixaNaPlanta } from '../core/projeto.js';
+import { pecasDoModulo, verificarProjeto, novoId, localParaPlanta } from '../core/projeto.js';
+import { modeloPorId } from '../core/modelos.js';
+import { planoDeCorte } from '../core/nesting.js';
 import { esc, fmt, num } from './util.js';
+import { icone } from './icones.js';
 
 const TIPOS_FRENTE = [['porta', 'Porta'], ['gaveta', 'Gaveta'], ['basculante', 'Basculante'], ['nicho', 'Nicho'], ['aberto', 'Aberto']];
 
-function campoNum(rotulo, caminho, valor, extra = '') {
-  return `<div class="campo"><label>${rotulo}</label><input type="number" step="any" data-c="${caminho}" data-t="num" value="${esc(valor ?? '')}" ${extra}></div>`;
-}
-function campoSel(rotulo, caminho, valor, opcoes, t = 'txt') {
-  return `<div class="campo"><label>${rotulo}</label><select data-c="${caminho}" data-t="${t}">${opcoes.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(valor ?? '') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
-}
-function campoChk(rotulo, caminho, valor) {
-  return `<div class="campo"><label>${rotulo}</label><input type="checkbox" data-c="${caminho}" data-t="bool" ${valor ? 'checked' : ''}></div>`;
-}
+const campoNum = (rotulo, caminho, valor, extra = '') => `<div class="campo"><label>${rotulo}</label><input type="number" step="any" data-c="${caminho}" data-t="num" value="${esc(valor ?? '')}" ${extra}></div>`;
+const campoSel = (rotulo, caminho, valor, opcoes, t = 'txt') => `<div class="campo"><label>${rotulo}</label><select data-c="${caminho}" data-t="${t}">${opcoes.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(valor ?? '') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+const campoChk = (rotulo, caminho, valor) => `<div class="campo"><label>${rotulo}</label><input type="checkbox" data-c="${caminho}" data-t="bool" ${valor ? 'checked' : ''}></div>`;
+const trioNum = (itens) => `<div class="grade3">${itens.map(([r, c, v]) => `<label>${r}<input type="number" step="any" data-c="${c}" data-t="num" value="${esc(v ?? '')}"></label>`).join('')}</div>`;
 
 function definir(obj, caminho, valor) {
   const ps = caminho.split('.');
@@ -23,7 +21,15 @@ function definir(obj, caminho, valor) {
   if (valor === undefined || valor === '') delete o[k]; else o[k] = valor;
 }
 
-export function renderPropriedades(el) {
+export function ambienteDoModulo(m) {
+  const pr = estado.projeto;
+  const g = pecasDoModulo(m, pr.config);
+  const c = localParaPlanta(m, g.dim.w / 2, g.dim.d / 2);
+  const amb = (pr.planta.ambientes || []).find((a) => a.rets.some((r) => c.x >= r[0] - 50 && c.x <= r[2] + 50 && c.z >= r[1] - 50 && c.z <= r[3] + 50));
+  return amb?.nome || 'Fora dos ambientes';
+}
+
+export function renderInspetor(el) {
   const m = moduloSel();
   if (!m) { el.innerHTML = resumoProjeto(); ligarResumo(el); return; }
   const pr = estado.projeto;
@@ -31,69 +37,75 @@ export function renderPropriedades(el) {
   const p = m.params;
   const tipo = p.tipo || 'caixa';
   const chapas = Object.values(pr.config.chapas).map((c) => [c.id, c.nome]);
-  const optMat = [['', '(padrão do projeto)'], ...chapas];
+  const optMat = [['', 'Padrão do projeto'], ...chapas];
+  const modelo = modeloPorId(m.modelo);
   const h = [];
-  h.push(`<h3><input type="text" data-c="nome" data-t="txt" value="${esc(m.nome)}" style="width:100%;font-weight:600"></h3>`);
-  if (g.erro) h.push(`<ul class="avisos"><li class="erro">${esc(g.erro)}</li></ul>`);
-  for (const a of g.avisos) h.push(`<ul class="avisos"><li class="aviso">${esc(a)}</li></ul>`);
-  h.push('<h4>Medidas (mm)</h4>');
+  h.push(`<div class="insp-titulo"><div><small>${esc(modelo?.categoria || 'Módulo')} · ${esc(ambienteDoModulo(m))}</small><input type="text" data-c="nome" data-t="txt" value="${esc(m.nome)}" aria-label="Nome do módulo"></div>
+    <button class="square mini" data-acao="fechar" title="Fechar (Esc)" aria-label="Fechar">${icone('x')}</button></div>`);
+  h.push(`<div class="dims"><b>${fmt(g.dim.w)}</b> L × <b>${fmt(g.dim.h)}</b> A × <b>${fmt(g.dim.d)}</b> P mm${Number(p.elevacao) ? ` · a ${fmt(p.elevacao)} do chão` : ''}</div>`);
+  h.push('<div class="insp-scroll">');
+  const avisos = [];
+  if (g.erro) avisos.push(`<li class="erro">${icone('alert')}${esc(g.erro)}</li>`);
+  for (const a of g.avisos) avisos.push(`<li class="aviso">${icone('alert')}${esc(a)}</li>`);
+  for (const a of verificarProjeto(pr).filter((x) => (x.modulo === m.id || x.outro === m.id) && !x.texto.includes(g.erro || '§'))) avisos.push(`<li class="${a.nivel}">${icone('alert')}${esc(a.texto.replace(`${m.nome}: `, ''))}</li>`);
+  if (avisos.length) h.push(`<ul class="avisos" style="margin-bottom:8px">${[...new Set(avisos)].join('')}</ul>`);
+
+  h.push('<div class="secao"><h3>Medidas (mm)</h3>');
   if (tipo === 'painel') {
-    h.push(campoSel('Orientação', 'params.orientacao', p.orientacao, [['lateral', 'Vertical, de lado'], ['frontal', 'Vertical, de frente'], ['horizontal', 'Horizontal (prateleira/tampo)']]));
-    h.push(campoNum('Largura', 'params.largura', p.largura));
-    h.push(campoNum('Altura', 'params.altura', p.altura));
-    h.push(campoNum('Profundidade', 'params.profundidade', p.profundidade));
-    h.push('<div class="resumo">A espessura vem do material; a medida no eixo da espessura é ignorada.</div>');
+    h.push(campoSel('Orientação', 'params.orientacao', p.orientacao, [['lateral', 'Vertical, de lado'], ['frontal', 'Vertical, de frente'], ['horizontal', 'Horizontal']]));
+    h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
     h.push(campoNum('Altura do chão', 'params.elevacao', p.elevacao));
     h.push(campoSel('Material de', 'params.papel', p.papel, [['frente', 'Frente'], ['caixa', 'Caixa']]));
+    h.push('<p class="nota">A espessura vem do material escolhido.</p>');
   } else if (tipo === 'espaco') {
     h.push(`<div class="campo"><label>Rótulo</label><input type="text" data-c="params.rotulo" data-t="txt" value="${esc(p.rotulo || '')}"></div>`);
-    h.push(campoNum('Largura', 'params.largura', p.largura));
-    h.push(campoNum('Altura', 'params.altura', p.altura));
-    h.push(campoNum('Profundidade', 'params.profundidade', p.profundidade));
+    h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
     h.push(campoNum('Altura do chão', 'params.elevacao', p.elevacao));
   } else {
-    h.push(campoNum('Largura', 'params.largura', p.largura));
-    h.push(campoNum('Altura da caixa', 'params.altura', p.altura));
-    h.push(campoNum('Profundidade da caixa', 'params.profundidade', p.profundidade));
-    h.push(campoNum('Pés / rodapé', 'params.rodape', p.rodape));
-    h.push(campoNum('Altura do chão', 'params.elevacao', p.elevacao));
-    h.push(`<div class="resumo">Total: ${fmt(g.dim.w)} L × ${fmt(g.dim.h)} A × ${fmt(g.dim.d)} P (com frentes). Topo a ${fmt(num(p.elevacao) + g.dim.h)} mm do chão.</div>`);
-    h.push('<h4>Construção</h4>');
-    h.push(campoSel('Topo', 'params.topo', p.topo, [['travessas', 'Travessas (balcão com pedra)'], ['inteiro', 'Tampo inteiro']]));
-    h.push(campoChk('Fundo', 'params.fundo', p.fundo !== false));
-    h.push(campoNum('Prateleiras móveis', 'params.prateleiras', p.prateleiras || 0, 'min="0" max="12" step="1"'));
-    if (num(p.rodape) > 0) h.push(campoChk('Rodapé frontal', 'params.rodapeFrontal', p.rodapeFrontal !== false));
-    h.push(campoSel('Puxador', 'params.padroes.puxador.tipo', p.padroes?.puxador?.tipo || '', [['', `(padrão: ${pr.config.padroes.puxador.tipo})`], ['perfil', 'Perfil de alumínio'], ['barra', 'Barra 128 mm (fura a frente)'], ['botao', 'Botão (fura a frente)'], ['cava', 'Cava / usinado'], ['nenhum', 'Sem puxador (toque)']]));
-    h.push('<h4>Frentes (de cima para baixo)</h4>');
-    h.push('<div class="resumo" style="margin-bottom:6px">Altura em mm ou * para dividir o que sobra. Portas: 0 = automático (2 portas acima de 600 mm).</div>');
+    h.push(trioNum([['Largura', 'params.largura', p.largura], ['Altura caixa', 'params.altura', p.altura], ['Profund.', 'params.profundidade', p.profundidade]]));
+    h.push(trioNum([['Pés/rodapé', 'params.rodape', p.rodape], ['Altura do chão', 'params.elevacao', p.elevacao], ['Prateleiras', 'params.prateleiras', p.prateleiras || 0]]));
+  }
+  h.push('</div>');
+
+  if (tipo === 'caixa') {
+    h.push(`<div class="secao"><h3>Frentes <small style="text-transform:none;letter-spacing:0;font-weight:500">de cima para baixo · altura ou *</small></h3>`);
     (p.frentes || []).forEach((f, i) => {
       const z = g.zonas?.[i];
+      const autoDuas = +f.portas === 0 && num(p.largura) > 600;
       h.push(`<div class="frente" data-i="${i}">
-        <select data-f="tipo">${TIPOS_FRENTE.map(([v, n]) => `<option value="${v}" ${f.tipo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <input data-f="altura" value="${esc(f.altura ?? '*')}" title="${z ? `${fmt(z.h)} mm` : ''}">
-        ${f.tipo === 'porta' ? `<select data-f="portas" title="Número de portas"><option value="0">auto</option><option value="1" ${+f.portas === 1 ? 'selected' : ''}>1</option><option value="2" ${+f.portas === 2 ? 'selected' : ''}>2</option></select>` : '<span></span>'}
-        ${f.tipo === 'porta' && +f.portas !== 2 && !(+f.portas === 0 && num(p.largura) > 600) ? `<select data-f="lado" title="Lado da dobradiça"><option value="esq">esq</option><option value="dir" ${f.lado === 'dir' ? 'selected' : ''}>dir</option></select>` : '<span></span>'}
+        <select data-f="tipo" aria-label="Tipo">${TIPOS_FRENTE.map(([v, n]) => `<option value="${v}" ${f.tipo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <input data-f="altura" value="${esc(f.altura ?? '*')}" title="${z ? `${fmt(z.h)} mm` : ''}" aria-label="Altura">
+        ${f.tipo === 'porta' ? `<select data-f="portas" title="Número de portas"><option value="0">auto</option><option value="1" ${+f.portas === 1 ? 'selected' : ''}>1 pt</option><option value="2" ${+f.portas === 2 ? 'selected' : ''}>2 pt</option></select>` : '<span></span>'}
+        ${f.tipo === 'porta' && +f.portas !== 2 && !autoDuas ? `<select data-f="lado" title="Lado da dobradiça"><option value="esq">esq</option><option value="dir" ${f.lado === 'dir' ? 'selected' : ''}>dir</option></select>` : '<span></span>'}
         <span class="bts"><button data-acao="subir" title="Subir">↑</button><button data-acao="remover" title="Remover">×</button></span>
       </div>`);
     });
-    h.push('<div class="linha-botoes"><button data-acao="addFrente">+ frente</button></div>');
-    h.push('<h4>Materiais</h4>');
+    h.push(`<div class="acoes"><button class="btn peq" data-acao="addFrente" data-icon="plus">Frente</button></div></div>`);
+    h.push('<div class="secao"><h3>Construção e acabamento</h3>');
+    h.push(campoSel('Topo', 'params.topo', p.topo, [['travessas', 'Travessas (com pedra)'], ['inteiro', 'Tampo de MDF']]));
+    if (p.topo === 'travessas' && !p.suspenso) h.push(campoChk('Mostrar tampo de pedra', 'params.tampo', p.tampo !== false));
+    h.push(campoChk('Fundo', 'params.fundo', p.fundo !== false));
+    if (num(p.rodape) > 0) h.push(campoChk('Rodapé frontal', 'params.rodapeFrontal', p.rodapeFrontal !== false));
+    h.push(campoSel('Puxador', 'params.padroes.puxador.tipo', p.padroes?.puxador?.tipo || '', [['', `Padrão (${pr.config.padroes.puxador.tipo})`], ['perfil', 'Perfil de alumínio'], ['barra', 'Barra 128 mm'], ['botao', 'Botão'], ['cava', 'Cava / usinado'], ['nenhum', 'Sem puxador']]));
     h.push(campoSel('Caixa', 'params.materiais.caixa', p.materiais?.caixa || '', optMat));
     h.push(campoSel('Frentes', 'params.materiais.frente', p.materiais?.frente || '', optMat));
     h.push(campoSel('Fundo', 'params.materiais.fundo', p.materiais?.fundo || '', optMat));
+    h.push('</div>');
   }
-  h.push('<h4>Posição na planta</h4>');
-  h.push(campoNum('X', 'x', Math.round(m.x)));
-  h.push(campoNum('Z', 'z', Math.round(m.z)));
-  h.push(campoSel('Rotação', 'rot', m.rot || 0, [[0, '0° (frente para baixo)'], [90, '90° (frente para a direita)'], [180, '180° (frente para cima)'], [270, '270° (frente para a esquerda)']], 'num'));
-  h.push(`<div class="linha-botoes"><button data-acao="girar">Girar 90° (R)</button><button data-acao="duplicar">Duplicar (Ctrl+D)</button><button data-acao="excluir" class="perigo">Excluir (Del)</button></div>`);
+
+  h.push('<div class="secao"><h3>Posição</h3>');
+  h.push(`<div class="grade3"><label>X<input type="number" step="any" data-c="x" data-t="num" value="${Math.round(m.x)}"></label><label>Z<input type="number" step="any" data-c="z" data-t="num" value="${Math.round(m.z)}"></label><label>Giro<select data-c="rot" data-t="num" style="height:32px;border:1px solid var(--hair);border-radius:8px;background:#fff">${[0, 90, 180, 270].map((r) => `<option value="${r}" ${(m.rot || 0) === r ? 'selected' : ''}>${r}°</option>`).join('')}</select></label></div>`);
+  h.push(`<div class="acoes"><button class="btn peq" data-acao="girar" data-icon="rotate">Girar</button><button class="btn peq" data-acao="duplicar" data-icon="copy">Duplicar</button><button class="btn peq perigo" data-acao="excluir" data-icon="trash">Excluir</button></div></div>`);
+
   if (g.pecas.length) {
-    h.push(`<h4>${g.pecas.length} peças</h4><table><tbody>${resumirPecas(g.pecas).map((x) => `<tr><td>${x.qtd}×</td><td>${esc(x.nome)}</td><td class="n">${fmt(x.comprimento)} × ${fmt(x.largura)}</td></tr>`).join('')}</tbody></table>`);
+    h.push(`<div class="secao"><h3>${g.pecas.length} peças</h3><table class="tab-mini"><tbody>${resumirPecas(g.pecas).map((x) => `<tr><td>${x.qtd}×</td><td>${esc(x.nome)}</td><td class="n">${fmt(x.comprimento)} × ${fmt(x.largura)}</td></tr>`).join('')}</tbody></table></div>`);
     const fer = Object.entries(g.ferragens);
-    if (fer.length) h.push(`<h4>Ferragens</h4><table><tbody>${fer.map(([id, q]) => `<tr><td class="n">${fmt(q)}</td><td>${esc(pr.config.ferragens[id]?.nome || id)}</td></tr>`).join('')}</tbody></table>`);
+    if (fer.length) h.push(`<div class="secao"><h3>Ferragens</h3><table class="tab-mini"><tbody>${fer.map(([id, q]) => `<tr><td class="n" style="text-align:left">${fmt(q)}</td><td>${esc(pr.config.ferragens[id]?.nome || id)}</td></tr>`).join('')}</tbody></table></div>`);
   }
-  for (const x of g.extras || []) h.push(`<p class="resumo" style="margin-top:8px">ℹ ${esc(x)}</p>`);
+  for (const x of g.extras || []) h.push(`<p class="nota" style="margin-top:8px">${esc(x)}</p>`);
+  h.push('</div>');
   el.innerHTML = h.join('');
+  for (const b of el.querySelectorAll('[data-icon]')) if (!b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', icone(b.dataset.icon));
   ligarModulo(el, m);
 }
 
@@ -140,16 +152,17 @@ function ligarModulo(el, m) {
 
 export function acaoModulo(acao, m, b) {
   const pr = estado.projeto;
-  if (acao === 'girar') mudar(() => { m.rot = ((m.rot || 0) + 90) % 360; });
-  else if (acao === 'excluir') { mudar(() => { pr.modulos = pr.modulos.filter((x) => x.id !== m.id); }); estado.sel = null; notificar('selecao'); }
+  if (acao === 'fechar') { estado.sel = null; notificar('selecao'); }
+  else if (acao === 'girar') mudar(() => { m.rot = ((m.rot || 0) + 90) % 360; });
+  else if (acao === 'excluir') { estado.sel = null; mudar(() => { pr.modulos = pr.modulos.filter((x) => x.id !== m.id); }); }
   else if (acao === 'duplicar') {
     const c = JSON.parse(JSON.stringify(m));
     c.id = novoId();
     const dim = pecasDoModulo(m, pr.config).dim;
     const t = (m.rot || 0) * Math.PI / 180;
     c.x = m.x + Math.cos(t) * dim.w; c.z = m.z - Math.sin(t) * dim.w;
+    estado.sel = c.id;
     mudar(() => pr.modulos.push(c));
-    estado.sel = c.id; notificar('selecao');
   } else if (acao === 'addFrente') mudar(() => { (m.params.frentes ||= []).push({ tipo: 'gaveta', altura: '*' }); });
   else if (acao === 'subir' || acao === 'remover') {
     const i = +b.closest('.frente').dataset.i;
@@ -161,34 +174,34 @@ export function acaoModulo(acao, m, b) {
   }
 }
 
+let cachePlano = { chave: '', n: 0 };
+function chapasEstimadas(pr) {
+  const chave = JSON.stringify([pr.modulos.map((m) => m.params), pr.config.chapas, pr.config.corte]);
+  if (chave !== cachePlano.chave) { cachePlano = { chave, n: pr.modulos.length ? planoDeCorte(pr).totalChapas : 0 }; }
+  return cachePlano.n;
+}
+
 function resumoProjeto() {
   const pr = estado.projeto;
   const av = verificarProjeto(pr);
   const n = pr.modulos.length;
   const pecas = pr.modulos.reduce((s, m) => s + pecasDoModulo(m, pr.config).pecas.length, 0);
   const lista = av.length
-    ? av.map((a) => `<li class="${a.nivel}" data-mod="${esc(a.modulo)}">${a.nivel === 'erro' ? '⛔' : '⚠'} ${esc(a.texto)}</li>`).join('')
-    : (n ? '<li class="ok">✓ Nenhum conflito encontrado.</li>' : '');
+    ? av.map((a) => `<li class="${a.nivel}" data-mod="${esc(a.modulo)}">${icone('alert')}<span>${esc(a.texto)}</span></li>`).join('')
+    : (n ? `<li class="ok">${icone('check')}<span>Nenhum conflito entre móveis, paredes, portas e janelas.</span></li>` : '');
+  const porAmb = {};
+  for (const m of pr.modulos) (porAmb[ambienteDoModulo(m)] ||= []).push(m);
   const confirmar = [...pr.planta.paredes, ...(pr.planta.aberturas || []), ...(pr.planta.rebaixos || [])].filter((x) => x.confirmar).length;
-  return `<h3>${esc(pr.nome)}</h3>
-  <div class="resumo">${n} módulos · ${pecas} peças</div>
-  <h4>Conferência</h4>
-  <ul class="avisos">${lista}</ul>
-  ${confirmar ? `<p class="resumo" style="margin-top:8px">📏 A planta tem ${confirmar} medidas marcadas “a confirmar”. Meça no local e corrija em <b>Planta</b> antes de mandar cortar.</p>` : ''}
-  <h4>Como usar</h4>
-  <ol class="resumo" style="padding-left:18px;line-height:1.5">
-    <li>Ajuste a planta (aba <b>Planta</b>) ou importe o levantamento do seu imóvel.</li>
-    <li>Escolha um modelo à esquerda e clique na planta. Ele encosta na parede sozinho. Segure Shift para inserir vários.</li>
-    <li>Clique num módulo para editar medidas, frentes e materiais.</li>
-    <li>Confira a <b>Lista de corte</b>, o <b>Plano de corte</b> e o orçamento.</li>
-    <li>Exporte DXF/G-code para a CNC ou o CSV para a loja que corta.</li>
-  </ol>
-  <h4>Atalhos</h4>
-  <div class="resumo">Del exclui · R gira · Ctrl+D duplica · setas movem 10 mm (Shift: 1 mm) · Esc cancela · Ctrl+Z/Ctrl+Y</div>`;
+  return `<div class="card-head"><h2>Projeto</h2><small>${n} móveis</small></div>
+  <div class="insp-scroll">
+  <div class="numeros"><div><b>${n}</b><span>módulos</span></div><div><b>${pecas}</b><span>peças</span></div><div><b>${chapasEstimadas(pr)}</b><span>chapas</span></div></div>
+  ${n ? `<div class="secao"><h3>Conferência</h3><ul class="avisos">${lista}</ul></div>` : ''}
+  ${n ? `<div class="secao"><h3>Móveis</h3><ul class="lista-mod">${Object.entries(porAmb).map(([amb, ms]) => `<li class="amb">${esc(amb)}</li>${ms.map((m) => { const d = pecasDoModulo(m, pr.config).dim; return `<li data-mod="${esc(m.id)}"><span>${esc(m.nome)}</span><small>${fmt(d.w)} × ${fmt(d.h)}</small></li>`; }).join('')}`).join('')}</ul></div>`
+    : '<div class="secao"><p class="nota">Escolha um módulo no <b>Catálogo</b> à esquerda e clique num ambiente para começar. Ele encosta sozinho na parede.</p></div>'}
+  ${confirmar ? `<div class="secao"><p class="nota">${confirmar} medidas do imóvel estão marcadas “a confirmar”. Meça no local e corrija em <b>Imóvel</b> (ícone da casa) antes de mandar cortar.</p></div>` : ''}
+  </div>`;
 }
 
 function ligarResumo(el) {
   el.querySelectorAll('[data-mod]').forEach((li) => li.addEventListener('click', () => { estado.sel = li.dataset.mod; notificar('selecao'); }));
 }
-
-export { caixaNaPlanta };

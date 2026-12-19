@@ -43,6 +43,7 @@ export function plantaRetangular(nome, largura, profundidade, peDireito = 2600, 
 export function novoProjeto(nome = 'Meu projeto') {
   return {
     formato: FORMATO, versao: VERSAO, nome,
+    id: `P${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
     criadoEm: new Date().toISOString(),
     planta: plantaRetangular('Cozinha', 3000, 2400),
     config: configPadrao(),
@@ -150,25 +151,48 @@ export function encostarNaParede(planta, mod, dim, px, pz, raio = 400) {
   return { x: f.a.x + ex.x * ini, z: f.a.z + ex.z * ini, rot: ((rot % 360) + 360) % 360, parede: f.parede };
 }
 
-/** Encaixa a ponta do módulo na ponta do vizinho com a mesma rotação (até 60 mm). */
+/**
+ * Ajusta o módulo ao longo da parede em relação aos vizinhos com o mesmo giro e na mesma linha:
+ * se sobrepõe um vizinho (na mesma faixa de altura), vai para a ponta livre mais próxima;
+ * se ficou a menos de 60 mm de uma ponta, encosta nela.
+ */
 export function encaixarVizinhos(projeto, mod, dim) {
   const t = (mod.rot || 0) * RAD;
   const ex = { x: Math.cos(t), z: -Math.sin(t) };
   const ez = { x: Math.sin(t), z: Math.cos(t) };
-  const s0 = mod.x * ex.x + mod.z * ex.z, n0 = mod.x * ez.x + mod.z * ez.z;
-  let ajuste = null;
+  const e0 = Number(mod.params.elevacao || 0), e1 = e0 + dim.h;
+  const vizinhos = [];
   for (const o of projeto.modulos) {
     if (o.id === mod.id || ((o.rot || 0) - (mod.rot || 0)) % 360 !== 0) continue;
     const od = pecasDoModulo(o, projeto.config).dim;
+    const oe0 = Number(o.params.elevacao || 0), oe1 = oe0 + od.h;
+    if (!(e0 < oe1 - 1 && oe0 < e1 - 1)) continue;
     const so = o.x * ex.x + o.z * ex.z, no = o.x * ez.x + o.z * ez.z;
-    if (Math.abs(no - n0) > 50) continue;
-    for (const alvo of [so + od.w, so - dim.w]) {
-      const d = alvo - s0;
-      if (Math.abs(d) < 60 && (!ajuste || Math.abs(d) < Math.abs(ajuste))) ajuste = d;
-    }
+    vizinhos.push({ so, no, w: od.w, d: od.d });
   }
-  if (ajuste != null) { mod.x += ex.x * ajuste; mod.z += ex.z * ajuste; }
-  return ajuste;
+  let total = 0;
+  for (let it = 0; it < 4; it++) {
+    const s0 = mod.x * ex.x + mod.z * ex.z, n0 = mod.x * ez.x + mod.z * ez.z;
+    let ajuste = null;
+    for (const v of vizinhos) {
+      // faixas de profundidade precisam se cruzar para haver conflito
+      if (!(n0 < v.no + v.d - 1 && v.no < n0 + dim.d - 1)) continue;
+      const sobrepoe = s0 < v.so + v.w - 1 && v.so < s0 + dim.w - 1;
+      for (const alvo of [v.so + v.w, v.so - dim.w]) {
+        const d = alvo - s0;
+        if ((sobrepoe || Math.abs(d) < 60) && (ajuste == null || Math.abs(d) < Math.abs(ajuste))) {
+          // não aceita um alvo que caia em cima de outro vizinho
+          const ns = s0 + d;
+          const bate = vizinhos.some((u) => u !== v && n0 < u.no + u.d - 1 && u.no < n0 + dim.d - 1 && ns < u.so + u.w - 1 && u.so < ns + dim.w - 1);
+          if (!bate) ajuste = d;
+        }
+      }
+    }
+    if (ajuste == null || Math.abs(ajuste) < 0.01) break;
+    mod.x += ex.x * ajuste; mod.z += ex.z * ajuste;
+    total += ajuste;
+  }
+  return total || null;
 }
 
 /** Conferência: colisões com paredes, outros módulos, portas e janelas. */
@@ -198,7 +222,7 @@ export function verificarProjeto(projeto) {
   }
   for (let i = 0; i < itens.length; i++) for (let j = i + 1; j < itens.length; j++) {
     const a = itens[i], b = itens[j];
-    if (sobrepoe(a.bb, b.bb, 2) && sobrepoeY(a.y, b.y)) avisos.push({ modulo: a.m.id, nivel: 'erro', texto: `${a.m.nome} e ${b.m.nome} se sobrepõem.` });
+    if (sobrepoe(a.bb, b.bb, 2) && sobrepoeY(a.y, b.y)) avisos.push({ modulo: a.m.id, outro: b.m.id, nivel: 'erro', texto: `${a.m.nome} e ${b.m.nome} se sobrepõem.` });
   }
   return avisos;
 }
@@ -239,6 +263,7 @@ export function plantaDeLevantamento(lev) {
     rebaixos: [],
     origem: 'Importado de levantamento (medidas.json)',
   };
+  if (Array.isArray(lev.origem_glb_na_planta_cm)) planta.origemGlbMm = lev.origem_glb_na_planta_cm.map(cm);
   for (const p of lev.portas || []) planta.aberturas.push({ id: p.id, tipo: 'porta', nome: p.nome, ret: ret(p.retangulo_cm), parede: p.parede, altura: cm(p.altura_cm), peitoril: 0, confirmar: p.situacao === 'A CONFIRMAR' });
   for (const j of lev.janelas || []) planta.aberturas.push({ id: j.id, tipo: 'janela', nome: j.nome, ret: ret(j.retangulo_cm), parede: j.parede, altura: cm(j.altura_cm), peitoril: cm(j.peitoril_cm), confirmar: j.situacao === 'A CONFIRMAR' });
   for (const v of lev.passagens || []) planta.aberturas.push({ id: v.id, tipo: 'passagem', nome: v.nome, ret: ret(v.retangulo_cm), altura: cm(v.altura_cm), peitoril: 0, piso: true });
@@ -260,6 +285,7 @@ export function validarProjeto(obj) {
     cnc: { ...base.cnc, ...(obj.config?.cnc || {}) },
   };
   obj.modulos = obj.modulos || [];
+  obj.id ||= `P${Date.now().toString(36)}`;
   obj.planta = obj.planta || plantaRetangular('Ambiente', 3000, 3000);
   return obj;
 }

@@ -2,67 +2,89 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapa Aberta · projeto de móveis planejados</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffefa">
+<title>Chapa Aberta · móveis planejados</title>
 <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/" } }
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 </head>
 <body>
-<header class="topo">
-  <div class="marca"><img src="assets/icone.svg" alt="" width="26" height="26"><b>Chapa Aberta</b></div>
-  <input id="nomeProjeto" class="nome-projeto" title="Nome do projeto" spellcheck="false">
-  <nav class="abas" id="abas">
-    <button data-aba="projeto" class="ativa">Projeto</button>
-    <button data-aba="planta">Planta</button>
-    <button data-aba="pecas">Lista de corte</button>
-    <button data-aba="corte">Plano de corte</button>
-    <button data-aba="orcamento">Ferragens e orçamento</button>
-    <button data-aba="exportar">Exportar</button>
-    <button data-aba="config">Configurações</button>
+<main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 38 42" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 40V6h32v34zM3 22h32M19 6v34M14 13v3M24 13v3M14 28v3M24 28v3"/></svg>
+    <div><input id="nomeProjeto" class="titulo" spellcheck="false" aria-label="Nome do projeto"><p id="status">Abrindo…</p></div>
+  </div>
+  <nav aria-label="Vistas">
+    <button data-modo="maquete" data-icon="cube" aria-pressed="true">Maquete</button>
+    <button data-modo="andar" data-icon="walk" aria-pressed="false">Andar</button>
+    <button data-modo="planta" data-icon="plan" aria-pressed="false">Planta</button>
+    <span class="sep"></span>
+    <button data-modo="pecas" data-icon="list" aria-pressed="false">Peças</button>
+    <button data-modo="corte" data-icon="saw" aria-pressed="false">Corte</button>
+    <button data-modo="orcamento" data-icon="coin" aria-pressed="false">Orçamento</button>
   </nav>
-  <div class="acoes-topo">
-    <button id="btDesfazer" title="Desfazer (Ctrl+Z)">↶</button>
-    <button id="btRefazer" title="Refazer (Ctrl+Y)">↷</button>
-    <button id="btNovo">Novo</button>
-    <label class="botao">Abrir…<input type="file" id="arquivoAbrir" accept=".json,application/json" hidden></label>
-    <button id="btSalvar" class="primario" title="Baixar o projeto (.json)">Salvar</button>
+  <div class="headtools">
+    <button class="square" id="btDesfazer" data-icon="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button>
+    <button class="square" id="btRefazer" data-icon="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer"></button>
+    <button class="square" data-modo="imovel" data-icon="home" title="Imóvel: paredes, portas, janelas e medidas" aria-label="Imóvel"></button>
+    <button class="square" data-modo="config" data-icon="gear" title="Materiais, preços e folgas" aria-label="Configurações"></button>
+    <button class="square" id="btAjuda" data-icon="help" title="Ajuda" aria-label="Ajuda"></button>
+    <label class="square" title="Abrir projeto ou levantamento (.json)" aria-label="Abrir">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <input type="file" id="arquivoAbrir" accept=".json,application/json" hidden></label>
+    <button class="btn escuro" data-modo="exportar" data-icon="down"><span>Exportar</span></button>
   </div>
 </header>
 
-<main>
-  <!-- PROJETO -->
-  <section id="aba-projeto" class="aba ativa">
-    <aside class="biblioteca" id="biblioteca"></aside>
-    <div class="area-vista">
-      <div class="barra-vista">
-        <div class="seg" id="modoVista">
-          <button data-modo="2d" class="ativo">Planta 2D</button>
-          <button data-modo="3d">3D</button>
-          <button data-modo="ambos">Lado a lado</button>
-        </div>
-        <select id="focoAmbiente" title="Enquadrar ambiente"></select>
-        <label class="chk"><input type="checkbox" id="mostrarAereos" checked> aéreos</label>
-        <label class="chk"><input type="checkbox" id="paredesTransp" checked> paredes transparentes (3D)</label>
-        <span class="dica" id="dicaVista">Clique num modelo à esquerda e depois na planta para inserir. Arraste para mover: ele encosta na parede sozinho (segure Alt para soltar livre).</span>
-      </div>
-      <div class="vistas" id="vistas">
-        <div class="vista2d" id="vista2d"></div>
-        <div class="vista3d" id="vista3d" hidden></div>
-      </div>
-    </div>
-    <aside class="propriedades" id="propriedades"></aside>
-  </section>
+<div id="stage">
+  <div id="planta2d" class="planta2d" hidden></div>
+  <section id="pagina" class="pagina" hidden><div class="conteudo" id="paginaConteudo"></div></section>
 
-  <section id="aba-planta" class="aba pagina"></section>
-  <section id="aba-pecas" class="aba pagina"></section>
-  <section id="aba-corte" class="aba pagina"></section>
-  <section id="aba-orcamento" class="aba pagina"></section>
-  <section id="aba-exportar" class="aba pagina"></section>
-  <section id="aba-config" class="aba pagina"></section>
+  <div id="ferramentas" class="panel">
+    <button class="btn" id="btCatalogo" data-icon="cabinet" aria-pressed="true">Catálogo</button>
+    <select id="focoAmbiente" class="btn" aria-label="Enquadrar ambiente"></select>
+    <button class="btn so-maquete" id="btCorte" data-icon="cut" aria-pressed="false">Corte a 1,35 m</button>
+    <button class="btn so-maquete" id="btOposta" data-icon="spin">Vista oposta</button>
+    <button class="btn so-maquete" id="btExistentes" data-icon="eye" aria-pressed="true" hidden>Louças e bancadas</button>
+    <button class="btn so-planta" id="btAereos" data-icon="layers" aria-pressed="true">Aéreos</button>
+    <select id="lugares" class="btn so-andar" aria-label="Ir para um ambiente"></select>
+  </div>
+
+  <aside id="catalogo" class="card flutuante"></aside>
+  <aside id="inspetor" class="card flutuante direita"></aside>
+  <div id="rotulo" class="rotulo" hidden></div>
+  <div id="armado" class="armado" hidden></div>
+
+  <div id="zoom" class="group">
+    <button class="square" id="zMenos" data-icon="minus" title="Afastar" aria-label="Afastar"></button>
+    <button class="square" id="zMais" data-icon="plus" title="Aproximar" aria-label="Aproximar"></button>
+    <button class="square" id="zFit" data-icon="fit" title="Enquadrar" aria-label="Enquadrar"></button>
+  </div>
+  <div id="mapBox" hidden><svg id="mapa" aria-hidden="true"></svg><div id="local"></div></div>
+  <div id="pad" hidden>
+    <button class="square" data-move="KeyW" aria-label="Avançar" data-icon="up"></button>
+    <button class="square" data-move="KeyA" aria-label="Esquerda" data-icon="left"></button>
+    <button class="square" data-move="KeyS" aria-label="Recuar" data-icon="back"></button>
+    <button class="square" data-move="KeyD" aria-label="Direita" data-icon="right"></button>
+  </div>
+</div>
+<footer><div id="hint"></div><div id="note"></div></footer>
 </main>
+
+<dialog id="guia">
+  <button class="square fechar" data-icon="x" id="fecharGuia" aria-label="Fechar ajuda"></button>
+  <h2>Como planejar</h2>
+  <p><strong>1 · Imóvel.</strong> No ícone da casinha você ajusta paredes, portas, janelas e o pé-direito (em mm). Medidas marcadas “a confirmar” vieram do levantamento: meça no local.</p>
+  <p><strong>2 · Móveis.</strong> Escolha um módulo no <b>Catálogo</b> e clique no ambiente: ele encosta sozinho na parede mais próxima e encaixa no vizinho. Arraste para mover (Alt solta livre). Shift insere vários.</p>
+  <p><strong>3 · Ajuste.</strong> Clique num móvel para editar largura, altura, gavetas, portas, prateleiras e material no painel da direita.</p>
+  <p><strong>Maquete</strong> gira com o mouse, botão direito desloca, a roda aproxima. O corte a 1,35 m abre a vista de cima. <strong>Andar</strong>: arraste para olhar, WASD ou setas para caminhar. <strong>Planta</strong>: desenho técnico com cotas até as paredes.</p>
+  <p><strong>4 · Produção.</strong> Peças (lista de corte), Corte (plano das chapas) e Orçamento. Exportar gera CSV, DXF, G-code e a macro do FreeCAD.</p>
+  <p class="atalhos">Del exclui · R gira · Ctrl+D duplica · setas movem 10 mm (Shift: 1 mm) · Esc cancela · Ctrl+Z / Ctrl+Y</p>
+</dialog>
 <div id="toast" class="toast" hidden></div>
 <script type="module" src="src/ui/app.js"></script>
 </body>

@@ -65,3 +65,21 @@ test('importa um levantamento no formato medidas.json', () => {
   assert.ok(pl.ambientes.some((a) => /Cozinha/.test(a.nome)));
   assert.equal(pl.rebaixos[0].altura, 2375);
 });
+
+test('soltar em cima do vizinho na mesma parede encosta na ponta livre', () => {
+  const pr = novoProjeto();
+  const a = criarModulo('balcao-2-portas', { x: 1000, z: 0 });
+  const b = criarModulo('balcao-1-porta', { x: 1700, z: 0 }); // sobrepõe 100 mm
+  pr.modulos.push(a, b);
+  encaixarVizinhos(pr, b, pecasDoModulo(b, pr.config).dim);
+  assert.equal(b.x, 1800);
+  const c = criarModulo('balcao-1-porta', { x: 900, z: 0 }); // sobrepõe pela esquerda
+  pr.modulos.push(c);
+  encaixarVizinhos(pr, c, pecasDoModulo(c, pr.config).dim);
+  assert.equal(c.x, 600);
+  // aéreo na mesma parede não empurra o balcão (alturas diferentes)
+  const d = criarModulo('aereo-2-portas', { x: 1000, z: 0 });
+  pr.modulos.push(d);
+  encaixarVizinhos(pr, d, pecasDoModulo(d, pr.config).dim);
+  assert.equal(d.x, 1000);
+});

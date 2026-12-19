@@ -10,7 +10,11 @@ visualização 3D e arquivos para a CNC**.
 
 **[Abrir o app online](https://gaiusdev3.github.io/chapa-aberta/)** · [exemplo de cozinha](https://gaiusdev3.github.io/chapa-aberta/?exemplo=cozinha) · [exemplo de banheiro](https://gaiusdev3.github.io/chapa-aberta/?exemplo=banheiro)
 
-![Planta 2D e 3D lado a lado](docs/img/projeto.png)
+![Maquete com catálogo e inspetor](docs/img/projeto.png)
+
+| Andar dentro do ambiente | Planta técnica |
+|---|---|
+| ![Andar](docs/img/andar.png) | ![Planta](docs/img/planta.png) |
 
 ## O que ele faz
 
@@ -19,9 +23,9 @@ visualização 3D e arquivos para a CNC**.
 | **Planta** | Paredes, portas, janelas, passagens e rebaixo de teto em mm. Gera ambiente retangular ou importa um levantamento (`medidas.json`). |
 | **Módulos paramétricos** | Cada módulo é uma caixa com laterais, base, topo ou travessas, fundo, prateleiras e uma pilha de **frentes** (porta, gaveta, basculante, nicho, aberto). Mudou a largura? Todas as peças, folgas e ferragens se recalculam. |
 | **Biblioteca pronta** | Cozinha: balcões de 1/2 portas, gaveta + porta, gaveteiros de 3 e 4 gavetas, balcão de pia sem fundo (MDF RU), cooktop + forno, aéreos, basculante, escorredor, nicho, torre forno + micro, despenseiro, vassoureiro. Banheiro: gabinete suspenso de portas ou gavetas, espelheira, armário sobre o vaso, nicho. Avulsos: lateral de acabamento, prateleira, tamponamento e “espaço reservado” (geladeira, fogão, máquina). |
-| **Layout** | Clique no modelo e depois na planta: ele **encosta sozinho na parede** mais próxima, de costas para ela, e encaixa na ponta do vizinho. Arraste, gire (R), duplique (Ctrl+D). Cotas até as paredes aparecem no módulo selecionado. |
+| **Layout** | Clique no modelo do catálogo e depois no ambiente (na maquete 3D ou na planta): ele **encosta sozinho na parede** mais próxima, de costas para ela, e encaixa na ponta do vizinho; se cair em cima de outro móvel, vai para a ponta livre. Arraste para mover, gire (R), duplique (Ctrl+D). |
 | **Conferência** | Avisa módulo dentro da parede, módulos sobrepostos, aéreo cobrindo janela, móvel na frente de porta e móvel passando do teto ou do rebaixo. |
-| **3D** | Vista 3D (three.js) com paredes transparentes, janelas e tampo de pedra ilustrativo. Clique para selecionar. |
+| **Maquete, Andar e Planta** | Maquete isométrica com sombras e corte a 1,35 m; modo **Andar** em primeira pessoa (WASD, minimapa, “ir para” cada ambiente) com colisão em paredes e móveis; planta técnica com cotas até as paredes. Aceita o **modelo 3D do imóvel (.glb)** como ambiente — pisos, louças, bancadas e esquadrias reais — ou gera o ambiente a partir das paredes. |
 | **Lista de corte** | Agrupada por material, com comprimento no sentido do veio, fitas de borda (C1 C2 L1 L2) e furação. Exporta CSV no formato das lojas de corte. |
 | **Plano de corte** | Otimizador de guilhotina com espessura de serra, refilo e respeito ao veio. Testa 20 estratégias e fica com a que usa menos chapas. Mostra aproveitamento, fitas, furos e sobras. |
 | **CNC** | DXF por chapa (R12, abre em qualquer CAM) com camadas `CORTE_P15`, `FURO_D35_P13`, `FURO_D15_P12,5`, `FURO_D5_P10`, `ETIQUETA`. G-code **experimental** com troca de broca, bolsão do caneco e contorno externo em passes. |
@@ -43,8 +47,20 @@ node servidor.mjs        # abre http://localhost:5178
 No Windows dá para dar dois cliques em `iniciar.bat`. Também funciona com qualquer servidor
 estático (`python -m http.server`); só não abre direto pelo `file://`.
 
-O projeto é salvo sozinho no navegador. Use **Salvar** para baixar o `.json` e **Abrir…** para
-carregar de novo (ou para importar um levantamento `medidas.json`).
+O projeto é salvo sozinho no navegador. **Exportar → Projeto (.json)** baixa o arquivo e o ícone da
+pasta abre de novo (ou importa um levantamento `medidas.json`).
+
+### Projeto que se salva sozinho no disco
+
+Coloque o projeto em `meus-projetos/` (fica fora do Git) e abra com:
+
+```bash
+node servidor.mjs --abrir meus-projetos/minha-casa.chapa-aberta.json
+```
+
+Toda alteração é gravada nesse arquivo (o topo mostra “Salvo em meus-projetos/…”). Se o projeto
+tiver `"ambiente3d": { "url": "minha-casa.glb", "origemMm": [x, z] }`, o .glb ao lado dele vira o
+ambiente da maquete e do modo Andar. Também dá para carregar um .glb em **Imóvel** (ícone da casa).
 
 ## Convenções
 

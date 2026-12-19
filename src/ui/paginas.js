@@ -8,11 +8,13 @@ import { plantaRetangular, plantaDeLevantamento, ehLevantamento, configPadrao, t
 import { esc, fmt, moeda, pct, baixar, aviso, slug, corPorTexto, num } from './util.js';
 
 // ---------------- Planta ----------------
-export function paginaPlanta(el) {
+export function paginaImovel(el) {
   const pl = estado.projeto.planta;
   const linhaRet = (r) => r.map((v) => `<td><input type="number" step="any" value="${v}"></td>`).join('');
+  const a3 = estado.projeto.ambiente3d;
+  const og = a3?.origemMm || pl.origemGlbMm || [0, 0];
   el.innerHTML = `
-  <h2>Planta</h2>
+  <div class="cab-pagina"><h2>Imóvel</h2></div>
   <p>Todas as medidas em milímetros, vistas de cima: <b>X</b> cresce para a direita e <b>Z</b> para baixo. Cada parede é um retângulo [x0, z0, x1, z1]; portas, janelas e passagens são retângulos sobre a parede. Os módulos encostam nas faces das paredes.</p>
   <div class="cartoes no-print">
     <div class="cartao">
@@ -21,12 +23,19 @@ export function paginaPlanta(el) {
       <div class="campo"><label>Largura (X)</label><input id="ambL" type="number" value="3000"></div>
       <div class="campo"><label>Profundidade (Z)</label><input id="ambP" type="number" value="2400"></div>
       <div class="campo"><label>Pé-direito</label><input id="ambH" type="number" value="2600"></div>
-      <button id="btAmb">Substituir a planta</button>
+      <button class="btn peq" id="btAmb">Substituir a planta</button>
     </div>
     <div class="cartao" style="max-width:360px">
       <span>Importar levantamento</span>
       <p class="resumo" style="margin:6px 0">Aceita o <code>medidas.json</code> do gerador de apartamento (paredes, portas, janelas, passagens, pisos e rebaixo em cm). Mantém os módulos.</p>
-      <label class="botao">Escolher arquivo…<input type="file" id="arqLev" accept=".json" hidden></label>
+      <label class="btn peq">Escolher arquivo…<input type="file" id="arqLev" accept=".json" hidden></label>
+    </div>
+    <div class="cartao" style="max-width:380px">
+      <span>Modelo 3D do imóvel (.glb) — opcional</span>
+      <p class="resumo" style="margin:6px 0">${a3 ? `Usando <b>${esc(a3.nome || a3.url || 'modelo.glb')}</b> na Maquete e no Andar. As paredes da tabela continuam valendo para encostar os móveis e conferir colisões.` : 'Sem modelo: a Maquete é gerada a partir das paredes abaixo. Se tiver um .glb do imóvel (em metros), ele aparece com pisos, louças e esquadrias.'}</p>
+      <div class="campo"><label>Origem X / Z do .glb na planta (mm)</label><span><input id="ogX" type="number" value="${og[0]}" style="width:80px"> <input id="ogZ" type="number" value="${og[1]}" style="width:80px"></span></div>
+      <label class="btn peq">Escolher .glb…<input type="file" id="arqGlb" accept=".glb,model/gltf-binary" hidden></label>
+      ${a3 ? '<button class="btn peq perigo" id="tirarGlb">Remover modelo</button>' : ''}
     </div>
     <div class="cartao">
       <span>Pé-direito geral (mm)</span>
@@ -35,23 +44,23 @@ export function paginaPlanta(el) {
     </div>
   </div>
   <h3>Paredes</h3>
-  <table class="tabela-edit" id="tabParedes"><thead><tr><th>Id</th><th>Nome</th><th>x0</th><th>z0</th><th>x1</th><th>z1</th><th>Conferir</th><th></th></tr></thead><tbody>
-  ${pl.paredes.map((w, i) => `<tr data-i="${i}"><td><input value="${esc(w.id)}" data-k="id"></td><td><input value="${esc(w.nome || '')}" data-k="nome"></td>${linhaRet(w.ret)}<td>${w.confirmar ? '📏 a confirmar' : ''}</td><td><button data-del="${i}">×</button></td></tr>`).join('')}
-  </tbody></table>
-  <div class="no-print"><button id="addParede">+ parede</button></div>
+  <div class="bloco"><table class="tabela-edit" id="tabParedes"><thead><tr><th>Id</th><th>Nome</th><th>x0</th><th>z0</th><th>x1</th><th>z1</th><th>Conferir</th><th></th></tr></thead><tbody>
+  ${pl.paredes.map((w, i) => `<tr data-i="${i}"><td><input value="${esc(w.id)}" data-k="id"></td><td><input value="${esc(w.nome || '')}" data-k="nome"></td>${linhaRet(w.ret)}<td>${w.confirmar ? '📏 a confirmar' : ''}</td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="no-print"><button class="btn peq" id="addParede">+ parede</button></div>
   <h3>Portas, janelas e passagens</h3>
-  <table class="tabela-edit" id="tabAberturas"><thead><tr><th>Id</th><th>Tipo</th><th>Nome</th><th>x0</th><th>z0</th><th>x1</th><th>z1</th><th>Altura</th><th>Peitoril</th><th></th></tr></thead><tbody>
-  ${(pl.aberturas || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.id)}" data-k="id"></td><td><select data-k="tipo">${['porta', 'janela', 'passagem'].map((t) => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input value="${esc(a.nome || '')}" data-k="nome"></td>${linhaRet(a.ret)}<td><input type="number" value="${a.altura ?? ''}" data-k="altura"></td><td><input type="number" value="${a.peitoril ?? 0}" data-k="peitoril"></td><td><button data-del="${i}">×</button></td></tr>`).join('')}
-  </tbody></table>
-  <div class="no-print"><button id="addAbertura">+ abertura</button></div>
+  <div class="bloco"><table class="tabela-edit" id="tabAberturas"><thead><tr><th>Id</th><th>Tipo</th><th>Nome</th><th>x0</th><th>z0</th><th>x1</th><th>z1</th><th>Altura</th><th>Peitoril</th><th></th></tr></thead><tbody>
+  ${(pl.aberturas || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.id)}" data-k="id"></td><td><select data-k="tipo">${['porta', 'janela', 'passagem'].map((t) => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input value="${esc(a.nome || '')}" data-k="nome"></td>${linhaRet(a.ret)}<td><input type="number" value="${a.altura ?? ''}" data-k="altura"></td><td><input type="number" value="${a.peitoril ?? 0}" data-k="peitoril"></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="no-print"><button class="btn peq" id="addAbertura">+ abertura</button></div>
   <h3>Ambientes e rebaixos</h3>
-  <table class="tabela-edit" id="tabAmb"><thead><tr><th>Ambiente</th><th>Retângulos do piso (x0,z0,x1,z1; …)</th><th></th></tr></thead><tbody>
-  ${(pl.ambientes || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.nome)}" data-k="nome"></td><td><input value="${a.rets.map((r) => r.join(',')).join('; ')}" data-k="rets"></td><td><button data-del="${i}">×</button></td></tr>`).join('')}
-  </tbody></table>
-  <table class="tabela-edit" id="tabReb" style="margin-top:8px"><thead><tr><th>Rebaixo</th><th>Altura do teto (mm)</th><th>Retângulos (x0,z0,x1,z1; …)</th><th></th></tr></thead><tbody>
-  ${(pl.rebaixos || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.nome)}" data-k="nome"></td><td><input type="number" value="${a.altura}" data-k="altura"></td><td><input value="${a.rets.map((r) => r.join(',')).join('; ')}" data-k="rets"></td><td><button data-del="${i}">×</button></td></tr>`).join('')}
-  </tbody></table>
-  <div class="no-print"><button id="addAmb">+ ambiente</button> <button id="addReb">+ rebaixo</button></div>`;
+  <div class="bloco"><table class="tabela-edit" id="tabAmb"><thead><tr><th>Ambiente</th><th>Retângulos do piso (x0,z0,x1,z1; …)</th><th></th></tr></thead><tbody>
+  ${(pl.ambientes || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.nome)}" data-k="nome"></td><td><input value="${a.rets.map((r) => r.join(',')).join('; ')}" data-k="rets"></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="bloco"><table class="tabela-edit" id="tabReb" style="margin-top:8px"><thead><tr><th>Rebaixo</th><th>Altura do teto (mm)</th><th>Retângulos (x0,z0,x1,z1; …)</th><th></th></tr></thead><tbody>
+  ${(pl.rebaixos || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.nome)}" data-k="nome"></td><td><input type="number" value="${a.altura}" data-k="altura"></td><td><input value="${a.rets.map((r) => r.join(',')).join('; ')}" data-k="rets"></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="no-print"><button class="btn peq" id="addAmb">+ ambiente</button> <button class="btn peq" id="addReb">+ rebaixo</button></div>`;
 
   const lerRets = (s) => s.split(';').map((t) => t.split(',').map((v) => num(v))).filter((r) => r.length === 4 && r.every(Number.isFinite));
   const tabela = (id, lista, aplicar) => {
@@ -80,6 +89,18 @@ export function paginaPlanta(el) {
     const nome = el.querySelector('#ambNome').value || 'Ambiente';
     mudar((pr) => { pr.planta = plantaRetangular(nome, num(el.querySelector('#ambL').value, 3000), num(el.querySelector('#ambP').value, 2400), num(el.querySelector('#ambH').value, 2600)); }, { oque: 'planta' });
     notificar('enquadrar');
+  };
+  const og2 = () => [num(el.querySelector('#ogX').value), num(el.querySelector('#ogZ').value)];
+  el.querySelector('#ogX').onchange = el.querySelector('#ogZ').onchange = () => mudar((pr) => { if (pr.ambiente3d) pr.ambiente3d.origemMm = og2(); else pr.planta.origemGlbMm = og2(); }, { oque: 'ambiente' });
+  el.querySelector('#tirarGlb')?.addEventListener('click', () => mudar((pr) => { delete pr.ambiente3d; }, { oque: 'ambiente' }));
+  el.querySelector('#arqGlb').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    mudar((pr) => { pr.ambiente3d = { nome: f.name, dados: btoa(bin), origemMm: og2() }; }, { oque: 'ambiente' });
+    aviso('Modelo 3D do imóvel carregado.');
   };
   el.querySelector('#arqLev').onchange = async (e) => {
     const f = e.target.files[0];
@@ -123,14 +144,14 @@ export function paginaPecas(el) {
   const fitas = resumoFitas(pr);
   el.innerHTML = `
   <div class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <h2 style="margin-right:auto">Lista de corte</h2>
+    <h2 style="margin-right:auto;font-size:24px;letter-spacing:-.6px">Lista de corte</h2>
     <label class="chk"><input type="checkbox" id="porModulo" ${porModulo ? 'checked' : ''}> separar por módulo</label>
-    <button id="csv">Baixar CSV</button><button onclick="window.print()">Imprimir</button>
+    <button class="btn peq" id="csv">Baixar CSV</button><button class="btn peq" onclick="window.print()">Imprimir</button>
   </div>
   <p class="resumo">Comprimento = sentido do veio. Fitas: C1/C2 = bordas do comprimento, L1/L2 = bordas da largura. “Furos” conta a furação de face exportada para a CNC.</p>
-  <table><thead><tr><th class="n">Qtd</th><th>Peça</th><th class="n">Comp.</th><th class="n">Larg.</th><th class="n">Esp.</th><th>${porModulo ? 'Material' : 'Módulos'}</th><th>Fitas</th><th class="n">Furos</th></tr></thead><tbody>${linhas.join('')}</tbody></table>
+  <div class="bloco"><table><thead><tr><th class="n">Qtd</th><th>Peça</th><th class="n">Comp.</th><th class="n">Larg.</th><th class="n">Esp.</th><th>${porModulo ? 'Material' : 'Módulos'}</th><th>Fitas</th><th class="n">Furos</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>
   <h3>Fita de borda</h3>
-  <table><thead><tr><th>Fita</th><th class="n">Líquido (m)</th><th class="n">Comprar (m, +${fmt(pr.config.sobraFita * 100)}%)</th></tr></thead><tbody>${fitas.map((f) => `<tr><td>${esc(f.nome)}</td><td class="n">${fmt(f.metrosLiquidos)}</td><td class="n">${f.metros}</td></tr>`).join('')}</tbody></table>`;
+  <div class="bloco"><table><thead><tr><th>Fita</th><th class="n">Líquido (m)</th><th class="n">Comprar (m, +${fmt(pr.config.sobraFita * 100)}%)</th></tr></thead><tbody>${fitas.map((f) => `<tr><td>${esc(f.nome)}</td><td class="n">${fmt(f.metrosLiquidos)}</td><td class="n">${f.metros}</td></tr>`).join('')}</tbody></table></div>`;
   el.querySelector('#porModulo').onchange = (e) => { porModulo = e.target.checked; paginaPecas(el); };
   el.querySelector('#csv').onclick = () => baixar(`${slug(pr.nome)}-lista-de-corte.csv`, listaCSV(pr), 'text/csv;charset=utf-8');
 }
@@ -168,11 +189,11 @@ export function paginaCorte(el) {
   const grandes = plano.grupos.flatMap((g) => g.grandes.map((p) => `${p.nome} (${p.moduloNome}) ${fmt(p.comprimento)} × ${fmt(p.largura)} em ${g.chapa.nome}`));
   const c = pr.config.corte;
   const h = [`<div class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <h2 style="margin-right:auto">Plano de corte</h2>
+    <h2 style="margin-right:auto;font-size:24px;letter-spacing:-.6px">Plano de corte</h2>
     <label>Serra <input type="number" id="serra" value="${c.serra}" style="width:60px"> mm</label>
     <label>Refilo <input type="number" id="refilo" value="${c.refilo}" style="width:60px"> mm</label>
     <label class="chk"><input type="checkbox" id="girar" ${c.girarSemVeio !== false ? 'checked' : ''}> girar peças sem veio</label>
-    <button id="dxfTodos">Baixar DXF de todas</button><button onclick="window.print()">Imprimir</button>
+    <button class="btn peq" id="dxfTodos">Baixar DXF de todas</button><button class="btn peq" onclick="window.print()">Imprimir</button>
   </div>
   <div class="cartoes">
     <div class="cartao"><b>${plano.totalChapas}</b><span>chapas no total</span></div>
@@ -182,7 +203,7 @@ export function paginaCorte(el) {
   if (grandes.length) h.push(`<div class="alerta">⛔ Peças maiores que a chapa (não entram no plano): ${grandes.map(esc).join('; ')}</div>`);
   plano.grupos.forEach((g, gi) => g.chapas.forEach((ch, i) => {
     h.push(`<div class="chapa"><header><b>${esc(g.chapa.nome)} · chapa ${i + 1}/${g.chapas.length}</b><span class="resumo">${ch.pecas.length} peças · aproveitamento ${pct(ch.aproveitamento)}</span>
-      <span class="no-print"><button data-dxf="${gi}:${i}">DXF</button> <button data-gcode="${gi}:${i}" title="Experimental: simule antes de usar">G-code</button></span></header>${svgChapa(g, i, pr)}</div>`);
+      <span class="no-print"><button class="btn peq" data-dxf="${gi}:${i}">DXF</button> <button class="btn peq" data-gcode="${gi}:${i}" title="Experimental: simule antes de usar">G-code</button></span></header>${svgChapa(g, i, pr)}</div>`);
   }));
   el.innerHTML = h.join('');
   const atual = (fn) => mudar((p) => fn(p.config.corte), { oque: 'config' });
@@ -209,8 +230,8 @@ export function paginaOrcamento(el) {
   if (!pr.modulos.length) { el.innerHTML = '<div class="vazio">Nenhum módulo ainda.</div>'; return; }
   const plano = planoDeCorte(pr);
   const o = orcamento(pr, plano);
-  const tab = (titulo, cab, linhas, total) => `<h3>${titulo}</h3><table><thead><tr>${cab.map((c, i) => `<th class="${i ? 'n' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}<tr class="grupo"><td colspan="${cab.length - 1}">Subtotal</td><td class="n">${moeda(total)}</td></tr></tbody></table>`;
-  el.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><h2 style="margin-right:auto">Ferragens e orçamento de material</h2><button class="no-print" onclick="window.print()">Imprimir</button></div>
+  const tab = (titulo, cab, linhas, total) => `<h3>${titulo}</h3><div class="bloco"><table><thead><tr>${cab.map((c, i) => `<th class="${i ? 'n' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}<tr class="grupo"><td colspan="${cab.length - 1}">Subtotal</td><td class="n">${moeda(total)}</td></tr></tbody></table></div>`;
+  el.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><h2 style="margin-right:auto;font-size:24px;letter-spacing:-.6px">Ferragens e orçamento de material</h2><button class="btn peq no-print" onclick="window.print()">Imprimir</button></div>
   <p class="resumo">Preços de referência: edite em <b>Configurações</b> com os valores da sua loja. Não inclui tampos de pedra, cubas, espelhos, mão de obra nem frete.</p>
   <div class="cartoes"><div class="cartao"><b>${moeda(o.totais.geral)}</b><span>total de material</span></div><div class="cartao"><b>${moeda(o.totais.chapas)}</b><span>chapas</span></div><div class="cartao"><b>${moeda(o.totais.fitas)}</b><span>fitas</span></div><div class="cartao"><b>${moeda(o.totais.ferragens)}</b><span>ferragens</span></div></div>
   ${tab('Chapas', ['Material', 'Qtd', 'Aproveitamento', 'Preço', 'Total'], o.chapas.map((c) => `<tr><td>${esc(c.nome)}</td><td class="n">${c.qtd}</td><td class="n">${pct(c.aproveitamento)}</td><td class="n">${moeda(c.preco)}</td><td class="n">${moeda(c.total)}</td></tr>`), o.totais.chapas)}
@@ -243,7 +264,7 @@ export function paginaExportar(el, ctx) {
     ['freecad', 'Macro do FreeCAD (.FCMacro)', 'Recria as peças como Part::Box agrupadas por módulo. Abra no FreeCAD com a bancada Woodworking para vistas, furação e cotas.'],
     ['png', 'Imagem 3D (.png)', 'Captura da vista 3D atual para mandar ao cliente ou ao marceneiro.'],
   ];
-  el.innerHTML = `<h2>Exportar</h2><div class="grade-exportar">${cards.map(([id, t, d]) => `<div class="cartao"><b style="font-size:15px">${t}</b><p>${d}</p><button class="primario" data-exp="${id}">Baixar</button></div>`).join('')}</div>`;
+  el.innerHTML = `<div class="cab-pagina"><h2>Exportar</h2></div><div class="grade-exportar">${cards.map(([id, t, d]) => `<div class="cartao"><b style="font-size:15px">${t}</b><p>${d}</p><button class="btn escuro" data-exp="${id}">Baixar</button></div>`).join('')}</div>`;
   const nome = slug(pr.nome);
   el.querySelectorAll('[data-exp]').forEach((b) => b.onclick = () => {
     const t = b.dataset.exp;
@@ -271,7 +292,7 @@ export function paginaConfig(el) {
   const optMat = (v) => chapas.map((x) => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.nome)}</option>`).join('');
   const P = c.padroes;
   const n = (cam, v, step = 'any') => `<input type="number" step="${step}" data-cfg="${cam}" value="${v}">`;
-  el.innerHTML = `<h2>Configurações do projeto</h2>
+  el.innerHTML = `<div class="cab-pagina"><h2>Configurações</h2></div>
   <p class="resumo">Valem só para este projeto e vão junto no arquivo .json.</p>
   <div class="cartoes">
     <div class="cartao"><span>Materiais padrão</span>
@@ -303,19 +324,19 @@ export function paginaConfig(el) {
     </div>
   </div>
   <h3>Chapas</h3>
-  <table class="tabela-edit" id="tabChapas"><thead><tr><th>Id</th><th>Nome</th><th>Esp.</th><th>Comp.</th><th>Larg.</th><th>Veio</th><th>Preço (R$)</th><th>Cor</th><th>Fita</th></tr></thead><tbody>
+  <div class="bloco"><table class="tabela-edit" id="tabChapas"><thead><tr><th>Id</th><th>Nome</th><th>Esp.</th><th>Comp.</th><th>Larg.</th><th>Veio</th><th>Preço (R$)</th><th>Cor</th><th>Fita</th></tr></thead><tbody>
   ${chapas.map((x) => `<tr data-id="${esc(x.id)}"><td>${esc(x.id)}</td><td><input data-k="nome" value="${esc(x.nome)}"></td><td><input type="number" data-k="espessura" value="${x.espessura}"></td><td><input type="number" data-k="comprimento" value="${x.comprimento}"></td><td><input type="number" data-k="largura" value="${x.largura}"></td><td><input type="checkbox" data-k="veio" ${x.veio ? 'checked' : ''}></td><td><input type="number" step="0.01" data-k="preco" value="${x.preco}"></td><td><input type="color" data-k="cor" value="${x.cor}"></td><td><select data-k="fita"><option value="">(sem fita)</option>${Object.values(c.fitas).map((f) => `<option value="${f.id}" ${x.fita === f.id ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select></td></tr>`).join('')}
-  </tbody></table>
-  <div class="no-print"><button id="addChapa">+ chapa</button></div>
+  </tbody></table></div>
+  <div class="no-print"><button class="btn peq" id="addChapa">+ chapa</button></div>
   <h3>Fitas de borda</h3>
-  <table class="tabela-edit" id="tabFitas"><thead><tr><th>Id</th><th>Nome</th><th>Preço/m (R$)</th></tr></thead><tbody>
+  <div class="bloco"><table class="tabela-edit" id="tabFitas"><thead><tr><th>Id</th><th>Nome</th><th>Preço/m (R$)</th></tr></thead><tbody>
   ${Object.values(c.fitas).map((f) => `<tr data-id="${esc(f.id)}"><td>${esc(f.id)}</td><td><input data-k="nome" value="${esc(f.nome)}"></td><td><input type="number" step="0.01" data-k="preco" value="${f.preco}"></td></tr>`).join('')}
-  </tbody></table>
+  </tbody></table></div>
   <h3>Ferragens</h3>
-  <table class="tabela-edit" id="tabFerr"><thead><tr><th>Id</th><th>Nome</th><th>Un.</th><th>Preço (R$)</th></tr></thead><tbody>
+  <div class="bloco"><table class="tabela-edit" id="tabFerr"><thead><tr><th>Id</th><th>Nome</th><th>Un.</th><th>Preço (R$)</th></tr></thead><tbody>
   ${Object.entries(c.ferragens).map(([id, f]) => `<tr data-id="${esc(id)}"><td>${esc(id)}</td><td><input data-k="nome" value="${esc(f.nome)}"></td><td>${esc(f.un)}</td><td><input type="number" step="0.01" data-k="preco" value="${f.preco}"></td></tr>`).join('')}
-  </tbody></table>
-  <div class="no-print" style="margin-top:12px"><button id="resetCfg" class="perigo">Voltar tudo ao padrão</button></div>`;
+  </tbody></table></div>
+  <div class="no-print" style="margin-top:12px"><button class="btn peq perigo" id="resetCfg">Voltar tudo ao padrão</button></div>`;
 
   el.querySelectorAll('[data-cfg]').forEach((inp) => inp.addEventListener('change', () => {
     const v = inp.type === 'number' ? num(inp.value) : inp.value;
