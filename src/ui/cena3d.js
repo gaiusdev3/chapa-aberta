@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { estado, mudar, marcarHistorico, notificar } from './estado.js';
 import { pecasDoModulo, caixaNaPlanta, localParaPlanta, criarModulo } from '../core/projeto.js';
 import { posicionar, ehAlto } from './posicionar.js';
@@ -96,6 +97,10 @@ export class Cena {
     this.renderer = r;
     this.canvas = r.domElement;
     this.cena = new THREE.Scene();
+    // ambiente de reflexo (dá brilho ao porcelanato, ao dourado e ao inox)
+    const pmrem = new THREE.PMREMGenerator(r);
+    this.cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.cena.environmentIntensity = 0.35;
     this.camOrto = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.05, 120);
     this.camAndar = new THREE.PerspectiveCamera(68, 1, 0.02, 80);
     this.ctrl = new OrbitControls(this.camOrto, this.canvas);
@@ -427,7 +432,11 @@ export class Cena {
     for (const v of g.visual || []) {
       const b = v.box;
       this.matsTampo ||= {};
-      const mt = this.matsTampo[v.cor] ||= Object.assign(new THREE.MeshStandardMaterial({ color: new THREE.Color(v.cor), roughness: 0.18, metalness: 0.02 }), { compartilhado: true });
+      const escuro = new THREE.Color(v.cor).getHSL({}).l < 0.3;
+      const mt = this.matsTampo[v.cor] ||= Object.assign(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(v.cor), roughness: escuro ? 0.05 : 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
+        envMapIntensity: escuro ? 1.6 : 1.1,
+      }), { compartilhado: true });
       add(new THREE.BoxGeometry(b.w * M, b.h * M, b.d * M), mt, (b.x + b.w / 2) * M, (b.y + b.h / 2) * M, (b.z + b.d / 2) * M);
     }
     for (const p of g.pecas) {
@@ -496,8 +505,8 @@ export class Cena {
     const b = p.box;
     const z = (b.z + b.d) * M;
     const al = pux.acabamento === 'dourado'
-      ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd6ae5c, roughness: 0.32, metalness: 0.35, emissive: 0x3a2808, emissiveIntensity: 0.35 }), { compartilhado: true }))
-      : (this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xcfd2d4, roughness: 0.3, metalness: 0.35 }), { compartilhado: true }));
+      ? (this.matOuro ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd8ad55, roughness: 0.25, metalness: 1, envMapIntensity: 2.2 }), { compartilhado: true }))
+      : (this.matAluminio ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xd6d9db, roughness: 0.25, metalness: 1, envMapIntensity: 2 }), { compartilhado: true }));
     const aereo = !!m.params.aereo || Number(m.params.elevacao || 0) >= 900;
     const gaveta = p.nome.startsWith('Frente de gaveta');
     if (pux.tipo === 'perfil') {

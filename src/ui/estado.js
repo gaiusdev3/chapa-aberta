@@ -93,8 +93,17 @@ export function salvarLocal() {
 }
 
 /** Se o arquivo do projeto mudou por fora (outro programa/aba), recarrega. */
+let versaoInicial = null;
 export function vigiarArquivo() {
   setInterval(async () => {
+    // código do app mudou (atualização): recarrega a página quando não houver nada pendente
+    if (servidor.disponivel && estado.salvo !== 'salvando') {
+      try {
+        const v = await (await fetch('__versao', { cache: 'no-store' })).text();
+        if (versaoInicial == null) versaoInicial = v;
+        else if (v !== versaoInicial) { location.reload(); return; }
+      } catch { /* servidor fora */ }
+    }
     const p = estado.projeto;
     if (!p.arquivo || !servidor.disponivel || estado.salvo === 'salvando' || document.hidden) return;
     try {

@@ -1,7 +1,7 @@
 // Servidor local mínimo (sem dependências): node servidor.mjs [porta]
 // Abre http://localhost:5178 no navegador. Os módulos ES do app não funcionam via file://.
 import { createServer } from 'node:http';
-import { readFile, stat, writeFile, rename, mkdir } from 'node:fs/promises';
+import { readFile, stat, writeFile, rename, mkdir, readdir } from 'node:fs/promises';
 import { extname, join, normalize, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
@@ -35,6 +35,21 @@ async function salvar(req, res, binario = false) {
   res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
 }
 
+// Versão do código do app (maior data de modificação): a aba aberta se recarrega quando muda.
+async function versaoDoApp() {
+  let maior = 0;
+  const varrer = async (d) => {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) await varrer(p);
+      else if (/\.(js|css|html)$/.test(e.name)) maior = Math.max(maior, (await stat(p)).mtimeMs);
+    }
+  };
+  for (const d of ['src', 'css']) await varrer(join(raiz, d));
+  maior = Math.max(maior, (await stat(join(raiz, 'index.html'))).mtimeMs);
+  return String(Math.round(maior));
+}
+
 function abrirNavegador(url) {
   if (process.argv.includes('--sem-navegador')) return;
   const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
@@ -45,6 +60,7 @@ const servidor = createServer(async (req, res) => {
   try {
     let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (caminho === '/__chapa-aberta') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+    if (caminho === '/__versao') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end(await versaoDoApp()); return; }
     if (caminho === '/api/salvar' && req.method === 'PUT') { await salvar(req, res); return; }
     if (caminho === '/api/arquivo' && req.method === 'PUT') { await salvar(req, res, true); return; }
     if (caminho.endsWith('/')) caminho += 'index.html';
