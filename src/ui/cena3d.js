@@ -179,7 +179,7 @@ export class Cena {
     this.temGlb = false;
     this.itensGlb = [];
     if (pr.ambiente3d && (pr.ambiente3d.url || pr.ambiente3d.dados)) {
-      try { await this.carregarGlb(pr); this.temGlb = true; }
+      try { await this.carregarGlb(pr); this.temGlb = true; this.pontosEletricos(); }
       catch (err) { console.warn('Modelo 3D do imóvel não abriu, usando a planta.', err); this.ambienteProcedural(); }
     } else this.ambienteProcedural();
     this.tampas();
@@ -285,6 +285,7 @@ export class Cena {
       }
     }
     for (const rb of planta.rebaixos || []) for (const r of rb.rets) caixa(r[0], rb.altura, r[1], r[2], H, r[3], mat.forro, 'rebaixo');
+    this.pontosEletricos();
     for (const amb of ambs) for (const r of amb.rets) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry((r[2] - r[0]) * M, (r[3] - r[1]) * M), mat.forro);
       p.rotation.x = Math.PI / 2;
@@ -297,6 +298,47 @@ export class Cena {
       const { cheios } = trechosDaParede(w, []);
       for (const r of cheios) { const t = caixa(r[0], H, r[1], r[2], H + 2, r[3], mat.topo, 'topo'); if (t) t.castShadow = false; }
     }
+  }
+
+  /** Tomadas, interruptores, quadro, interfone (na face da parede) e pontos de luz (no teto). */
+  pontosEletricos() {
+    const pl = estado.projeto.planta;
+    const g = new THREE.Group();
+    g.userData.classe = 'eletrica';
+    const placa = new THREE.MeshStandardMaterial({ color: 0xfbfbf8, roughness: 0.5 });
+    const furo = new THREE.MeshStandardMaterial({ color: 0x9a9a95, roughness: 0.6 });
+    const quadro = new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.6 });
+    const marca = new THREE.MeshBasicMaterial({ color: 0xd17a2a });
+    for (const el of pl.eletrica || []) {
+      const [w, h] = { tomada: [55, 100], interruptor: [55, 100], quadro: [320, 420], interfone: [90, 210], luz: [150, 150] }[el.tipo] || [80, 80];
+      if (el.tipo === 'luz') {
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), furo);
+        d.position.set(el.x * M, el.y * M - 0.006, el.z * M);
+        g.add(d);
+        const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 6), marca);
+        fio.position.set(el.x * M, el.y * M - 0.06, el.z * M);
+        g.add(fio);
+        continue;
+      }
+      const [nx, nz] = el.n || [0, 1];
+      const prof = el.tipo === 'quadro' ? 25 : el.tipo === 'interfone' ? 50 : 8;
+      const geo = new THREE.BoxGeometry((nz ? w : prof) * M, h * M, (nz ? prof : w) * M);
+      const ms = new THREE.Mesh(geo, el.tipo === 'quadro' ? quadro : placa);
+      ms.position.set((el.x + nx * prof / 2) * M, el.y * M, (el.z + nz * prof / 2) * M);
+      ms.castShadow = true;
+      g.add(ms);
+      if (el.tipo === 'tomada') {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 16).rotateX(Math.PI / 2).rotateY(nz ? 0 : Math.PI / 2), furo);
+        f.position.set((el.x + nx * (prof + 1)) * M, el.y * M, (el.z + nz * (prof + 1)) * M);
+        g.add(f);
+      }
+      if (el.confirmar) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), marca);
+        p.position.set((el.x + nx * (prof + 8)) * M, (el.y + h / 2 + 25) * M, (el.z + nz * (prof + 8)) * M);
+        g.add(p);
+      }
+    }
+    this.gAmbiente.add(g);
   }
 
   limites(rets) {

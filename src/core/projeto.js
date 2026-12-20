@@ -259,6 +259,19 @@ export function verificarProjeto(projeto) {
     const teto = alturaDoTeto(planta, it.bb);
     if (it.y[1] > teto + 0.5) avisos.push({ modulo: it.m.id, nivel: 'erro', texto: `${it.m.nome} passa do teto/rebaixo (${Math.round(it.y[1])} mm > ${teto} mm).` });
   }
+  // pontos elétricos na parede cobertos por móveis
+  for (const el of planta.eletrica || []) {
+    if (el.tipo === 'luz') continue;
+    const h = (TAM_ELETRICA[el.tipo] || [100, 100])[1];
+    for (const it of itens) {
+      if (it.g.tampo || it.m.params.embutido) continue;
+      const perto = el.x >= it.bb[0] - 30 && el.x <= it.bb[2] + 30 && el.z >= it.bb[1] - 30 && el.z <= it.bb[3] + 30;
+      if (!perto || !(el.y + h / 2 > it.y[0] && el.y - h / 2 < it.y[1])) continue;
+      const nome = el.nome || el.tipo;
+      if (el.tipo === 'quadro') avisos.push({ modulo: it.m.id, nivel: 'erro', texto: `${it.m.nome} tampa o ${nome}: o quadro precisa ficar acessível (deixe porta ou recorte).` });
+      else avisos.push({ modulo: it.m.id, nivel: 'aviso', texto: `${it.m.nome} fica na frente de ${nome} (${Math.round(el.y)} mm do chão): mude o ponto ou faça recorte.` });
+    }
+  }
   for (let i = 0; i < itens.length; i++) for (let j = i + 1; j < itens.length; j++) {
     const a = itens[i], b = itens[j];
     if (a.m.params.embutido || b.m.params.embutido) continue; // cuba, cooktop: ficam dentro da bancada/balcão de propósito
@@ -266,6 +279,9 @@ export function verificarProjeto(projeto) {
   }
   return avisos;
 }
+
+/** Tamanho (largura, altura) em mm dos pontos elétricos de parede. */
+export const TAM_ELETRICA = { tomada: [55, 100], interruptor: [55, 100], quadro: [320, 420], interfone: [90, 210], luz: [150, 150] };
 
 export function alturaDoTeto(planta, bb) {
   let h = planta.peDireito || 2600;

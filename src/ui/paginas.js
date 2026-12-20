@@ -54,6 +54,12 @@ export function paginaImovel(el, ctx = {}) {
   ${(pl.aberturas || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.id)}" data-k="id"></td><td><select data-k="tipo">${['porta', 'janela', 'passagem'].map((t) => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input value="${esc(a.nome || '')}" data-k="nome"></td>${linhaRet(a.ret)}<td><input type="number" value="${a.altura ?? ''}" data-k="altura"></td><td><input type="number" value="${a.peitoril ?? 0}" data-k="peitoril"></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
   </tbody></table></div>
   <div class="no-print"><button class="btn peq" id="addAbertura">+ abertura</button></div>
+  <h3>Elétrica (tomadas, interruptores, quadro, interfone, pontos de luz)</h3>
+  <p class="resumo">X/Z: ponto na face da parede (ou no teto, para luz). Altura: centro da peça, do chão. Normal: lado para onde a peça olha (1,0 = +X · -1,0 = −X · 0,1 = +Z · 0,-1 = −Z).</p>
+  <div class="bloco"><table class="tabela-edit" id="tabEle"><thead><tr><th>Tipo</th><th>Nome</th><th>X</th><th>Z</th><th>Altura</th><th>Normal</th><th>Conferir</th><th></th></tr></thead><tbody>
+  ${(pl.eletrica || []).map((e, i) => `<tr data-i="${i}"><td><select data-k="tipo">${['tomada', 'interruptor', 'quadro', 'interfone', 'luz'].map((t) => `<option ${e.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input data-k="nome" value="${esc(e.nome || '')}"></td><td><input type="number" data-k="x" value="${e.x}"></td><td><input type="number" data-k="z" value="${e.z}"></td><td><input type="number" data-k="y" value="${e.y}"></td><td><input data-k="n" value="${(e.n || [0, 0]).join(',')}" style="width:60px"></td><td><input type="checkbox" data-k="confirmar" ${e.confirmar ? 'checked' : ''}></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="no-print"><button class="btn peq" id="addEle">+ ponto elétrico</button></div>
   <h3>Ambientes e rebaixos</h3>
   <div class="bloco"><table class="tabela-edit" id="tabAmb"><thead><tr><th>Ambiente</th><th>Retângulos do piso (x0,z0,x1,z1; …)</th><th></th></tr></thead><tbody>
   ${(pl.ambientes || []).map((a, i) => `<tr data-i="${i}"><td><input value="${esc(a.nome)}" data-k="nome"></td><td><input value="${a.rets.map((r) => r.join(',')).join('; ')}" data-k="rets"></td><td><button class="btn peq" data-del="${i}">×</button></td></tr>`).join('')}
@@ -80,6 +86,13 @@ export function paginaImovel(el, ctx = {}) {
   tabela('tabAberturas', (pr) => (pr.planta.aberturas ||= []), comRet);
   tabela('tabAmb', (pr) => (pr.planta.ambientes ||= []), (o, tr) => { o.nome = tr.querySelector('[data-k=nome]').value; o.rets = lerRets(tr.querySelector('[data-k=rets]').value); });
   tabela('tabReb', (pr) => (pr.planta.rebaixos ||= []), (o, tr) => { o.nome = tr.querySelector('[data-k=nome]').value; o.altura = num(tr.querySelector('[data-k=altura]').value); o.rets = lerRets(tr.querySelector('[data-k=rets]').value); });
+  tabela('tabEle', (pr) => (pr.planta.eletrica ||= []), (o, tr) => {
+    tr.querySelectorAll('[data-k]').forEach((i) => {
+      const k = i.dataset.k;
+      o[k] = k === 'confirmar' ? i.checked : k === 'n' ? i.value.split(',').map((v) => num(v)) : i.type === 'number' ? num(i.value) : i.value;
+    });
+  });
+  el.querySelector('#addEle').onclick = () => mudar((pr) => (pr.planta.eletrica ||= []).push({ tipo: 'tomada', nome: 'Tomada', x: 0, z: 0, y: 300, n: [0, 1], confirmar: true }), { oque: 'planta' });
   el.querySelector('#addParede').onclick = () => mudar((pr) => pr.planta.paredes.push({ id: `W${pr.planta.paredes.length + 1}`, nome: 'Parede', ret: [0, 0, 1000, 150] }), { oque: 'planta' });
   el.querySelector('#addAbertura').onclick = () => mudar((pr) => (pr.planta.aberturas ||= []).push({ id: `A${(pr.planta.aberturas || []).length + 1}`, tipo: 'janela', nome: 'Janela', ret: [0, 0, 1000, 150], altura: 1100, peitoril: 1100 }), { oque: 'planta' });
   el.querySelector('#addAmb').onclick = () => mudar((pr) => (pr.planta.ambientes ||= []).push({ nome: 'Ambiente', rets: [[0, 0, 1000, 1000]] }), { oque: 'planta' });

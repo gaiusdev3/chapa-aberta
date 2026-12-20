@@ -163,6 +163,14 @@ export class Planta2D {
       out.push(`<rect x="${x0}" y="${z0}" width="${x1 - x0}" height="${z1 - z0}" fill="${cor}" stroke="#2f7d73" stroke-width="${px}"><title>${esc(a.nome || a.id)} · ${a.tipo} ${fmt(Math.max(x1 - x0, z1 - z0))} mm${a.tipo === 'janela' ? ` · peitoril ${fmt(a.peitoril)} · altura ${fmt(a.altura)}` : ''}</title></rect>`);
       out.push(`<text x="${(x0 + x1) / 2}" y="${(z0 + z1) / 2}" font-size="${fs * 0.8}" fill="#2f7d73" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="#fff" stroke-width="${2 * px}" paint-order="stroke">${esc(a.id)}</text>`);
     }
+    // pontos elétricos
+    for (const el of planta.eletrica || []) {
+      const r = 45, cor = el.confirmar ? '#d17a2a' : '#2f7d73';
+      const t = `<title>${esc(el.nome || el.tipo)} · ${fmt(el.y)} mm do chão${el.confirmar ? ' · a confirmar' : ''}</title>`;
+      if (el.tipo === 'luz') out.push(`<g>${t}<circle cx="${el.x}" cy="${el.z}" r="${r * 1.4}" fill="#fff8e6" stroke="${cor}" stroke-width="${1.5 * px}"/><path d="M${el.x - r} ${el.z - r}L${el.x + r} ${el.z + r}M${el.x + r} ${el.z - r}L${el.x - r} ${el.z + r}" stroke="${cor}" stroke-width="${1.5 * px}"/></g>`);
+      else if (el.tipo === 'quadro') out.push(`<g>${t}<rect x="${el.x - 160 * Math.abs(el.n?.[1] || 0) - 30 * Math.abs(el.n?.[0] || 0)}" y="${el.z - 160 * Math.abs(el.n?.[0] || 0) - 30 * Math.abs(el.n?.[1] || 0)}" width="${el.n?.[1] ? 320 : 60}" height="${el.n?.[0] ? 320 : 60}" fill="#2b2b2b" stroke="${cor}" stroke-width="${2 * px}"/></g>`);
+      else out.push(`<g>${t}<circle cx="${el.x + (el.n?.[0] || 0) * r}" cy="${el.z + (el.n?.[1] || 0) * r}" r="${r}" fill="${el.tipo === 'interruptor' ? '#fff' : cor}" stroke="${cor}" stroke-width="${1.5 * px}"/>${el.tipo === 'interfone' ? `<text x="${el.x + (el.n?.[0] || 0) * r * 3}" y="${el.z + (el.n?.[1] || 0) * r * 3}" font-size="${fs * 0.75}" fill="${cor}" text-anchor="middle">INT</text>` : ''}</g>`);
+    }
     // módulos: baixos primeiro, depois os altos (aéreos)
     const ordem = (m) => (m.params.tipo === 'tampo' ? -1 : (ehAlto(m) ? 1 : 0));
     const mods = pr.modulos.slice().sort((a, b) => ordem(a) - ordem(b));
