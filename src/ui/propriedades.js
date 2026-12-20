@@ -96,7 +96,7 @@ export function renderInspetor(el) {
     });
     h.push(`<div class="acoes"><button class="btn peq" data-acao="addFrente" data-icon="plus">Frente</button></div></div>`);
     h.push('<div class="secao"><h3>Construção e acabamento</h3>');
-    h.push(campoSel('Topo', 'params.topo', p.topo, [['travessas', 'Travessas (com pedra)'], ['inteiro', 'Tampo de MDF']]));
+    h.push(campoSel('Topo', 'params.topo', p.topo, [['travessas', 'Travessas (com pedra)'], ['pia', 'Balcão de cuba (régua em pé)'], ['inteiro', 'Tampo de MDF']]));
     if (p.topo === 'travessas' && !p.suspenso) h.push(campoChk('Mostrar tampo de pedra', 'params.tampo', p.tampo !== false));
     h.push(campoChk('Fundo', 'params.fundo', p.fundo !== false));
     if (num(p.rodape) > 0) h.push(campoChk('Rodapé frontal', 'params.rodapeFrontal', p.rodapeFrontal !== false));

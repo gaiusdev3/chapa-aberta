@@ -135,7 +135,12 @@ export function gerarCaixa(modulo, cfg) {
   // Base
   let nJuncoes = horizontal('Base', 0, 0, pd, { c2: true });
   // Topo
-  if (p.topo === 'travessas') {
+  if (p.topo === 'pia') {
+    // balcão de cuba: sem travessas deitadas (a cuba desce por ali); só uma régua em pé na frente
+    peca(ctx, { nome: 'Travessa frontal em pé', papel: 'caixa', c: Li, l: T, fitas: { c2: true }, obs: 'Em pé, logo atrás das portas, sob a bancada',
+      box: { x: e, y: y0 + A - T, z: z0 + pd - e, w: Li, h: T, d: e } });
+    addFerragem(ctx, 'parafuso-4x40', 4);
+  } else if (p.topo === 'travessas') {
     nJuncoes += horizontal('Travessa frontal', A - e, pd - T, T, { c2: true });
     nJuncoes += horizontal('Travessa traseira', A - e, 0, T, {});
   } else {

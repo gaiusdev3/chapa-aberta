@@ -139,3 +139,13 @@ test('duas basculantes lado a lado', () => {
   assert.ok(ps[1].box.x > ps[0].box.x + ps[0].box.w);
   assert.equal(g.ferragens['pistao-gas'], 4);
 });
+
+test('balcão de pia sem travessas deitadas (topo "pia")', () => {
+  const m = criarModulo('balcao-pia');
+  m.params.topo = 'pia';
+  const g = pecasDoModulo(m, cfg);
+  assert.ok(!g.pecas.some((p) => p.nome === 'Travessa frontal' || p.nome === 'Travessa traseira'));
+  const r = g.pecas.find((p) => p.nome === 'Travessa frontal em pé');
+  assert.equal(r.box.h, 100);
+  assert.ok(r.box.z + r.box.d <= 550 + 0.1);
+});

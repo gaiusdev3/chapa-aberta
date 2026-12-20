@@ -494,7 +494,7 @@ export class Cena {
         gltf.scene.traverse((x) => {
           x.userData.compartilhado = true;
           const ms = Array.isArray(x.material) ? x.material : (x.material ? [x.material] : []);
-          for (const mm of ms) mm.compartilhado = true;
+          for (const mm of ms) { mm.compartilhado = true; mm.side = THREE.DoubleSide; } // modelos com faces de um lado só (cubas) não ficam vazados
         });
         reg.cena = gltf.scene;
         this.construirModulos();
