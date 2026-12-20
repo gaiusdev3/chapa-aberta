@@ -620,7 +620,14 @@ export class Cena {
   criarGizmo() {
     const gz = new TransformControls(this.camOrto, this.canvas);
     gz.setSpace('world');
-    gz.setSize(1.15);
+    gz.setSize(0.5);
+    // só as 3 setas: tira os quadrados de plano e o centro, e as pontas do lado negativo
+    for (const grupo of [gz._gizmo.gizmo.translate, gz._gizmo.picker.translate]) {
+      for (const h of [...grupo.children]) {
+        const neg = h.geometry && (() => { h.geometry.computeBoundingBox(); const b = h.geometry.boundingBox; return b.max.x <= 0.01 && b.max.y <= 0.01 && b.max.z <= 0.01 && (b.min.x < -0.2 || b.min.y < -0.2 || b.min.z < -0.2); })();
+        if (['XY', 'YZ', 'XZ', 'XYZ'].includes(h.name) || (grupo === gz._gizmo.gizmo.translate && neg)) grupo.remove(h);
+      }
+    }
     this.gizmo = gz;
     this.proxy = new THREE.Object3D();
     this.cena.add(this.proxy, gz.getHelper());
