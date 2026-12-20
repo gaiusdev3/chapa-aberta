@@ -201,6 +201,7 @@ export function encaixarVizinhos(projeto, mod, dim) {
  */
 export function ajustarNaParede(projeto, mod) {
   const p = mod.params;
+  if (p.embutido) return null;
   const tipo = p.tipo || 'caixa';
   const g = pecasDoModulo(mod, projeto.config);
   const dim = g.dim;
@@ -260,6 +261,7 @@ export function verificarProjeto(projeto) {
   }
   for (let i = 0; i < itens.length; i++) for (let j = i + 1; j < itens.length; j++) {
     const a = itens[i], b = itens[j];
+    if (a.m.params.embutido || b.m.params.embutido) continue; // cuba, cooktop: ficam dentro da bancada/balcão de propósito
     if (sobrepoe(a.bb, b.bb, 2) && sobrepoeY(a.y, b.y)) avisos.push({ modulo: a.m.id, outro: b.m.id, nivel: 'erro', texto: `${a.m.nome} e ${b.m.nome} se sobrepõem.` });
   }
   return avisos;

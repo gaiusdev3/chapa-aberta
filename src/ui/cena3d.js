@@ -438,7 +438,24 @@ export class Cena {
         color: new THREE.Color(v.cor), roughness: escuro ? 0.05 : 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
         envMapIntensity: escuro ? 1.6 : 1.1,
       }), { compartilhado: true });
-      add(new THREE.BoxGeometry(b.w * M, b.h * M, b.d * M), mt, (b.x + b.w / 2) * M, (b.y + b.h / 2) * M, (b.z + b.d / 2) * M);
+      if (v.recortes?.length) {
+        // tampo com furos (cuba, cooktop): forma extrudada na vertical
+        const forma = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(b.w * M, 0), new THREE.Vector2(b.w * M, b.d * M), new THREE.Vector2(0, b.d * M)]);
+        for (const r of v.recortes) {
+          const raio = Math.min(Number(r.raio ?? 10), r.w / 2, r.d / 2) * M;
+          const [x0, z0, x1, z1] = [r.x * M, r.z * M, (r.x + r.w) * M, (r.z + r.d) * M];
+          const furo = new THREE.Path();
+          furo.moveTo(x0 + raio, z0); furo.lineTo(x1 - raio, z0); furo.quadraticCurveTo(x1, z0, x1, z0 + raio);
+          furo.lineTo(x1, z1 - raio); furo.quadraticCurveTo(x1, z1, x1 - raio, z1);
+          furo.lineTo(x0 + raio, z1); furo.quadraticCurveTo(x0, z1, x0, z1 - raio);
+          furo.lineTo(x0, z0 + raio); furo.quadraticCurveTo(x0, z0, x0 + raio, z0);
+          forma.holes.push(furo);
+        }
+        const geo = new THREE.ExtrudeGeometry(forma, { depth: b.h * M, bevelEnabled: false, curveSegments: 6 });
+        geo.rotateX(Math.PI / 2);
+        geo.translate(0, b.h * M, 0);
+        add(geo, mt, b.x * M, b.y * M, b.z * M);
+      } else add(new THREE.BoxGeometry(b.w * M, b.h * M, b.d * M), mt, (b.x + b.w / 2) * M, (b.y + b.h / 2) * M, (b.z + b.d / 2) * M);
     }
     for (const p of g.pecas) {
       const b = p.box;

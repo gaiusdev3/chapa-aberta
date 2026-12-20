@@ -118,3 +118,11 @@ test('puxador concha: dois furos a 96 mm dentro da frente e ferragem pelo acabam
     }
   }
 });
+
+test('tampo com recorte informa o furo e passa o recorte para o 3D', () => {
+  const m = criarModulo('tampo-porcelanato');
+  m.params.recortes = [{ nome: 'da cuba', x: 300, z: 90, w: 560, d: 420 }];
+  const g = pecasDoModulo(m, cfg);
+  assert.equal(g.visual[0].recortes.length, 1);
+  assert.match(g.extras.join(' '), /Recorte da cuba 560 × 420 mm/);
+});

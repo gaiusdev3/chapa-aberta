@@ -375,9 +375,10 @@ export function gerarTampo(modulo) {
   const area = Math.round((L * D) / 1e4) / 100;
   const nome = p.nomeMaterial || 'Tampo';
   const extras = [`${nome}: ${r1(L)} × ${r1(D)} mm, ${r1(E)} mm de espessura (${String(area).replace('.', ',')} m²) — encomendar à parte.`];
+  for (const r of p.recortes || []) extras.push(`Recorte ${r.nome || ''} ${r.w} × ${r.d} mm a ${r.x} mm da ponta e ${r.z} mm da parede.`.replace('  ', ' '));
   if (p.observacao) extras.push(p.observacao);
   return { pecas: [], ferragens: {}, avisos: [], extras, dim: { w: L, h: E, d: D }, zonas: [], tampo: true,
-    visual: [{ box: { x: 0, y: 0, z: 0, w: L, h: E, d: D }, cor: p.cor || '#f1f0ec' }] };
+    visual: [{ box: { x: 0, y: 0, z: 0, w: L, h: E, d: D }, cor: p.cor || '#f1f0ec', recortes: (p.recortes || []).filter((r) => r.w > 0 && r.d > 0) }] };
 }
 
 export function gerarModulo(modulo, cfg) {
