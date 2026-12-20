@@ -29,6 +29,7 @@ export const ICONES = {
   alert: 'M12 3 2 21h20zM12 10v5M12 18v.1',
   layers: 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',
   panel: 'M3 4h18v16H3zM9 4v16',
+  magnet: 'M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4',
 };
 
 export function icone(nome, cls = 'icon') {

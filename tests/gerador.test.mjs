@@ -126,3 +126,16 @@ test('tampo com recorte informa o furo e passa o recorte para o 3D', () => {
   assert.equal(g.visual[0].recortes.length, 1);
   assert.match(g.extras.join(' '), /Recorte da cuba 560 × 420 mm/);
 });
+
+test('duas basculantes lado a lado', () => {
+  const m = criarModulo('aereo-basculante');
+  m.params.largura = 1750;
+  m.params.frentes = [{ tipo: 'basculante', altura: '*', portas: 2 }];
+  const g = pecasDoModulo(m, cfg);
+  const ps = g.pecas.filter((p) => p.nome.startsWith('Porta basculante'));
+  assert.equal(ps.length, 2);
+  assert.equal(ps[0].comprimento, (1750 - 3 - 3) / 2);
+  assert.equal(ps[0].box.y, ps[1].box.y);
+  assert.ok(ps[1].box.x > ps[0].box.x + ps[0].box.w);
+  assert.equal(g.ferragens['pistao-gas'], 4);
+});

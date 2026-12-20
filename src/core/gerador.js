@@ -295,15 +295,20 @@ export function gerarCaixa(modulo, cfg) {
         puxador(pc, false, { ponto: { x: xPux, y: yPux }, compPerfil: w });
       }
     } else if (z.tipo === 'basculante') {
-      const w = L - 2 * fo;
+      // 1 ou mais portas basculantes lado a lado (cada uma com dobradiças no topo e 2 pistões)
+      const n = Math.max(1, Number(z.portas) || 1);
+      const w = (L - 2 * fo - (n - 1) * g) / n;
       const nd = w <= 600 ? 2 : 3;
       const dob = pad.dobradica;
-      const furos = posicoesAoLongo(w, nd, dob.distPonta).map((x) => ({ x, y: h - dob.distBorda, diam: dob.diam, prof: dob.prof }));
-      const pc = peca(ctx, { nome: 'Porta basculante', papel: 'frente', c: w, l: h, fitas: TODAS, furos,
-        box: { x: fo, y: z.yBot, z: zFrente, w, h, d: ef } });
-      addFerragem(ctx, 'dobradica-35', nd);
-      addFerragem(ctx, 'pistao-gas', 2);
-      puxador(pc, true, { ponto: { x: w / 2, y: pux.distBorda }, compPerfil: w });
+      for (let k = 0; k < n; k++) {
+        const furos = posicoesAoLongo(w, nd, dob.distPonta).map((x) => ({ x, y: h - dob.distBorda, diam: dob.diam, prof: dob.prof }));
+        const nome = n === 1 ? 'Porta basculante' : `Porta basculante ${k + 1}`;
+        const pc = peca(ctx, { nome, papel: 'frente', c: w, l: h, fitas: TODAS, furos,
+          box: { x: fo + k * (w + g), y: z.yBot, z: zFrente, w, h, d: ef } });
+        addFerragem(ctx, 'dobradica-35', nd);
+        addFerragem(ctx, 'pistao-gas', 2);
+        puxador(pc, true, { ponto: { x: w / 2, y: pux.distBorda }, compPerfil: w });
+      }
     } else if (z.tipo === 'gaveta') {
       const w = L - 2 * fo;
       const pc = peca(ctx, { nome: 'Frente de gaveta', papel: 'frente', c: w, l: h, fitas: TODAS,

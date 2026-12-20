@@ -2,11 +2,12 @@
 // Unidades da cena em metros; projeto em milímetros (planta: x → direita, z → baixo).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { estado, mudar, marcarHistorico, notificar } from './estado.js';
 import { pecasDoModulo, caixaNaPlanta, localParaPlanta, criarModulo, ajustarNaParede } from '../core/projeto.js';
-import { posicionar, ehAlto } from './posicionar.js';
+import { posicionar, ehAlto, imantar } from './posicionar.js';
 import { fmt } from './util.js';
 
 const M = 0.001;
@@ -123,6 +124,8 @@ export class Cena {
     this.gFantasma = new THREE.Group();
     this.cena.add(this.gAmbiente, this.gTampas, this.gModulos, this.gFantasma);
     this.ray = new THREE.Raycaster();
+    this.ima = localStorage.getItem('chapa-aberta:ima') !== '0';
+    this.criarGizmo();
     this.ligarPonteiro();
     new ResizeObserver(() => this.redimensionar()).observe(this.el);
     addEventListener('keydown', (e) => this.tecla(e, true));
@@ -587,6 +590,7 @@ export class Cena {
       this.gModulos.add(grupo);
       if (m.id === estado.sel) this.selG = { m, g };
     }
+    this.sincronizarGizmo();
     this.sujo = true;
   }
 
@@ -611,6 +615,54 @@ export class Cena {
       });
     }
   }
+
+  // ---------------- gizmo de setas (mover em X, Y e Z) ----------------
+  criarGizmo() {
+    const gz = new TransformControls(this.camOrto, this.canvas);
+    gz.setSpace('world');
+    gz.setSize(1.15);
+    this.gizmo = gz;
+    this.proxy = new THREE.Object3D();
+    this.cena.add(this.proxy, gz.getHelper());
+    gz.addEventListener('change', () => { this.sujo = true; });
+    gz.addEventListener('dragging-changed', (e) => {
+      this.ctrl.enabled = !e.value && this.modo === 'maquete';
+      if (e.value) { marcarHistorico(); this.usouGizmo = true; }
+      else notificar('tudo');
+    });
+    gz.addEventListener('objectChange', () => this.moverPeloGizmo());
+  }
+
+  moverPeloGizmo() {
+    const m = estado.projeto.modulos.find((x) => x.id === estado.sel);
+    if (!m) return;
+    const o = this.offGizmo || { x: 0, y: 0, z: 0 };
+    let alvo = { x: this.proxy.position.x / M - o.x, y: this.proxy.position.y / M - o.y, z: this.proxy.position.z / M - o.z };
+    if (this.ima) alvo = imantar(estado.projeto, m, alvo, this.gizmo.axis || 'XYZ');
+    alvo.y = Math.max(0, alvo.y);
+    this.proxy.position.set((alvo.x + o.x) * M, (alvo.y + o.y) * M, (alvo.z + o.z) * M);
+    mudar(() => {
+      m.x = Math.round(alvo.x * 10) / 10;
+      m.z = Math.round(alvo.z * 10) / 10;
+      m.params.elevacao = Math.round(alvo.y * 10) / 10;
+    }, { historico: false, oque: 'posicao' });
+  }
+
+  sincronizarGizmo() {
+    if (!this.gizmo || this.gizmo.dragging) return;
+    const m = estado.projeto.modulos.find((x) => x.id === estado.sel);
+    if (this.modo === 'maquete' && m && !estado.armado) {
+      // setas no centro do móvel
+      const d = pecasDoModulo(m, estado.projeto.config).dim;
+      const c = localParaPlanta(m, d.w / 2, d.d / 2);
+      this.offGizmo = { x: c.x - m.x, y: d.h / 2, z: c.z - m.z };
+      this.proxy.position.set(c.x * M, (Number(m.params.elevacao || 0) + d.h / 2) * M, c.z * M);
+      if (this.gizmo.object !== this.proxy) this.gizmo.attach(this.proxy);
+    } else if (this.gizmo.object) this.gizmo.detach();
+    this.sujo = true;
+  }
+
+  alternarIma(v = !this.ima) { this.ima = v; localStorage.setItem('chapa-aberta:ima', v ? '1' : '0'); }
 
   // ---------------- câmera ----------------
   enquadrar(rets, manterOrbita = false) {
@@ -664,6 +716,7 @@ export class Cena {
     this.teclas.clear();
     this.ctrl.enabled = modo === 'maquete';
     this.gFantasma.clear();
+    this.sincronizarGizmo();
     if (modo === 'andar' && !this.posicionado) this.irPara(null);
     this.camadas();
     if (modo === 'andar') { this.desenharMapa(); this.canvas.focus(); }
@@ -804,6 +857,7 @@ export class Cena {
     c.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       c.focus();
+      if (this.modo === 'maquete' && this.gizmo?.object && this.gizmo.axis) { this.toque = null; return; }
       this.toque = { x: e.clientX, y: e.clientY, len: 0, id: e.pointerId };
       if (this.modo === 'andar') { try { c.setPointerCapture(e.pointerId); } catch { /* ok */ } return; }
       if (estado.armado) { this.ctrl.enabled = false; return; }
@@ -850,6 +904,7 @@ export class Cena {
       }
     });
     const fim = (e) => {
+      if (this.usouGizmo) { this.usouGizmo = false; this.toque = null; this.arraste = null; return; }
       const t = this.toque, a = this.arraste;
       this.toque = null; this.arraste = null;
       if (this.modo === 'maquete') this.ctrl.enabled = true;
@@ -905,7 +960,8 @@ export class Cena {
     el.hidden = false;
     el.style.left = `${(v.x + 1) / 2 * r.width}px`;
     el.style.top = `${(1 - v.y) / 2 * r.height}px`;
-    el.innerHTML = `<b>${m.nome.replace(/[<&]/g, '')}</b><span>${fmt(g.dim.w)} × ${fmt(g.dim.h)} × ${fmt(g.dim.d)} mm</span>`;
+    const el0 = Number(m.params.elevacao || 0);
+    el.innerHTML = `<b>${m.nome.replace(/[<&]/g, '')}</b><span>${fmt(g.dim.w)} × ${fmt(g.dim.h)} × ${fmt(g.dim.d)} mm${el0 ? ` · ${fmt(el0)}–${fmt(el0 + g.dim.h)} do chão` : ''}</span>`;
   }
 
   png() { this.desenhar(); return this.canvas.toDataURL('image/png'); }

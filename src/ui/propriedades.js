@@ -89,7 +89,7 @@ export function renderInspetor(el) {
       h.push(`<div class="frente" data-i="${i}">
         <select data-f="tipo" aria-label="Tipo">${TIPOS_FRENTE.map(([v, n]) => `<option value="${v}" ${f.tipo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <input data-f="altura" value="${esc(f.altura ?? '*')}" title="${z ? `${fmt(z.h)} mm` : ''}" aria-label="Altura">
-        ${f.tipo === 'porta' ? `<select data-f="portas" title="Número de portas"><option value="0">auto</option><option value="1" ${+f.portas === 1 ? 'selected' : ''}>1 pt</option><option value="2" ${+f.portas === 2 ? 'selected' : ''}>2 pt</option></select>` : '<span></span>'}
+        ${f.tipo === 'basculante' ? `<select data-f="portas" title="Basculantes lado a lado"><option value="1">1 pt</option><option value="2" ${+f.portas === 2 ? 'selected' : ''}>2 pt</option><option value="3" ${+f.portas === 3 ? 'selected' : ''}>3 pt</option></select>` : f.tipo === 'porta' ? `<select data-f="portas" title="Número de portas"><option value="0">auto</option><option value="1" ${+f.portas === 1 ? 'selected' : ''}>1 pt</option><option value="2" ${+f.portas === 2 ? 'selected' : ''}>2 pt</option></select>` : '<span></span>'}
         ${f.tipo === 'porta' && +f.portas !== 2 && !autoDuas ? `<select data-f="lado" title="Lado da dobradiça"><option value="esq">esq</option><option value="dir" ${f.lado === 'dir' ? 'selected' : ''}>dir</option></select>` : '<span></span>'}
         <span class="bts"><button data-acao="subir" title="Subir">↑</button><button data-acao="remover" title="Remover">×</button></span>
       </div>`);

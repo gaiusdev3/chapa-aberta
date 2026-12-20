@@ -12,7 +12,7 @@ import { $, $$, esc, fmt, baixar, aviso, slug } from './util.js';
 const VISTAS = ['maquete', 'andar', 'planta'];
 const PAGINAS = { imovel: (el) => paginaImovel(el, { itensGlb: () => cena.itensGlb || [] }), pecas: paginaPecas, corte: paginaCorte, orcamento: paginaOrcamento, exportar: (el) => paginaExportar(el, { png: () => cena.png() }), config: paginaConfig };
 const DICAS = {
-  maquete: 'Arraste para girar · botão direito desloca · roda aproxima · clique num móvel para editar, arraste para mover',
+  maquete: 'Arraste para girar · clique num móvel: as setas movem (verde = altura) e o Ímã gruda em parede, teto e móveis · PageUp/PageDown sobe/desce',
   andar: 'Arraste para olhar · WASD ou setas para andar · clique num móvel para editar · Esc volta à maquete',
   planta: 'Arraste o fundo para mover · roda aproxima · arraste um móvel para reposicionar (Alt: livre)',
   imovel: 'Medidas do imóvel em milímetros', pecas: 'Lista de corte agrupada por material', corte: 'Plano de corte otimizado por chapa',
@@ -215,6 +215,8 @@ function ligarFerramentas() {
   $('#btCatalogo').onclick = () => { catalogoAberto = !catalogoAberto; localStorage.setItem('chapa-aberta:catalogo', catalogoAberto ? '1' : '0'); renderPaineis(); };
   $('#btCorte').onclick = () => { cena.alternarCorte(); $('#btCorte').setAttribute('aria-pressed', String(cena.cortado)); };
   $('#btOposta').onclick = () => cena.vistaOposta();
+  $('#btIma').setAttribute('aria-pressed', String(cena.ima));
+  $('#btIma').onclick = () => { cena.alternarIma(); $('#btIma').setAttribute('aria-pressed', String(cena.ima)); };
   $('#btExistentes').onclick = () => { cena.alternarExistentes(); $('#btExistentes').setAttribute('aria-pressed', String(cena.existentes)); };
   $('#btAereos').onclick = () => {
     planta.mostrarAereos = !planta.mostrarAereos;
@@ -267,6 +269,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); acaoModulo('excluir', m); }
   else if (e.key.toLowerCase() === 'r' && !ctrl) acaoModulo('girar', m);
   else if (ctrl && e.key.toLowerCase() === 'd') { e.preventDefault(); acaoModulo('duplicar', m); }
+  else if (e.key === 'PageUp' || e.key === 'PageDown') {
+    e.preventDefault();
+    const d = (e.shiftKey ? 1 : 10) * (e.key === 'PageUp' ? 1 : -1);
+    mudar(() => { m.params.elevacao = Math.max(0, Number(m.params.elevacao || 0) + d); }, { oque: 'posicao' });
+  }
   else if (e.key.startsWith('Arrow')) {
     e.preventDefault();
     const d = e.shiftKey ? 1 : 10;
