@@ -149,3 +149,12 @@ test('balcão de pia sem travessas deitadas (topo "pia")', () => {
   assert.equal(r.box.h, 100);
   assert.ok(r.box.z + r.box.d <= 550 + 0.1);
 });
+
+test('frente shaker anota usinagem e botão dourado conta ferragem própria', () => {
+  const m = criarModulo('aereo-2-portas');
+  m.params.estiloFrente = 'shaker';
+  m.params.padroes = { puxador: { ...cfg.padroes.puxador, tipo: 'botao', acabamento: 'dourado' } };
+  const g = pecasDoModulo(m, cfg);
+  assert.ok(g.pecas.filter((p) => p.nome.startsWith('Porta')).every((p) => /shaker/.test(p.obs)));
+  assert.equal(g.ferragens['puxador-botao-dourado'], 2);
+});

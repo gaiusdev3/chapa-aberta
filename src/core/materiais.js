@@ -38,6 +38,8 @@ export const FERRAGENS_PADRAO = {
   'puxador-concha-champanhe': { nome: 'Puxador concha 96 mm champanhe', un: 'un', preco: 24 },
   'puxador-concha-dourado': { nome: 'Puxador concha 96 mm dourado', un: 'un', preco: 24 },
   'puxador-concha-inox': { nome: 'Puxador concha 96 mm inox', un: 'un', preco: 18 },
+  'puxador-botao-dourado': { nome: 'Puxador botão dourado', un: 'un', preco: 14 },
+  'puxador-botao-champanhe': { nome: 'Puxador botão champanhe', un: 'un', preco: 14 },
   'puxador-botao': { nome: 'Puxador botão', un: 'un', preco: 6 },
   'pe-regulavel': { nome: 'Pé regulável plástico 100–150 mm', un: 'un', preco: 3.8 },
   'clip-rodape': { nome: 'Clip de rodapé para pé regulável', un: 'un', preco: 0.9 },

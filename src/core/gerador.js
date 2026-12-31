@@ -243,7 +243,7 @@ export function gerarCaixa(modulo, cfg) {
   const aereo = !!p.aereo;
   const puxador = (pc, horizontalBar, opts) => {
     if (pux.tipo === 'perfil') addFerragem(ctx, 'puxador-perfil', r1(opts.compPerfil / 1000));
-    else if (pux.tipo === 'botao') { addFerragem(ctx, 'puxador-botao', 1); pc.furos.push({ ...opts.ponto, diam: pux.diam, prof: pc.espessura }); }
+    else if (pux.tipo === 'botao') { addFerragem(ctx, ['dourado', 'champanhe'].includes(pux.acabamento) ? `puxador-botao-${pux.acabamento}` : 'puxador-botao', 1); pc.furos.push({ ...opts.ponto, diam: pux.diam, prof: pc.espessura }); }
     else if (pux.tipo === 'barra') {
       addFerragem(ctx, pux.acabamento === 'dourado' ? 'puxador-barra-128-dourado' : 'puxador-barra-128', 1);
       const { x, y } = opts.ponto, d = pux.entreFuros / 2;
@@ -354,6 +354,9 @@ export function gerarCaixa(modulo, cfg) {
     addFerragem(ctx, 'parafuso-bucha-8', 4);
   }
 
+  if (p.estiloFrente === 'shaker') {
+    for (const pc of ctx.pecas) if (pc.papel === 'frente' && /^(Porta|Frente de gaveta)/.test(pc.nome)) pc.obs = [pc.obs, 'Frente shaker/provençal: usinar moldura de 60 mm e rebaixo de 4 mm no centro (face externa)'].filter(Boolean).join(' · ');
+  }
   if (p.observacao) ctx.extras.push(p.observacao);
   const prof = P + (zonas.some((z) => ['porta', 'gaveta', 'basculante'].includes(z.tipo)) ? ef : 0);
   return { pecas: ctx.pecas, ferragens: ctx.ferragens, avisos: ctx.avisos, extras: ctx.extras,

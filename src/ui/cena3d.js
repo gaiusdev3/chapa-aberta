@@ -179,7 +179,7 @@ export class Cena {
     this.temGlb = false;
     this.itensGlb = [];
     if (pr.ambiente3d && (pr.ambiente3d.url || pr.ambiente3d.dados)) {
-      try { await this.carregarGlb(pr); this.temGlb = true; this.pontosEletricos(); }
+      try { await this.carregarGlb(pr); this.temGlb = true; this.pontosEletricos(); this.revestimentos(); }
       catch (err) { console.warn('Modelo 3D do imóvel não abriu, usando a planta.', err); this.ambienteProcedural(); }
     } else this.ambienteProcedural();
     this.tampas();
@@ -298,6 +298,67 @@ export class Cena {
       const { cheios } = trechosDaParede(w, []);
       for (const r of cheios) { const t = caixa(r[0], H, r[1], r[2], H + 2, r[3], mat.topo, 'topo'); if (t) t.castShadow = false; }
     }
+  }
+
+  /** Revestimentos de parede (tijolinho/metrô branco), recortando janelas e portas. */
+  revestimentos() {
+    const pl = estado.projeto.planta;
+    if (!(pl.revestimentos || []).length) return;
+    const texMetro = (pecaW, pecaH) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const lin = 4, colunas = 2; const tw = 512 / colunas, th = 512 / lin;
+      g.fillStyle = '#d9d9d4'; g.fillRect(0, 0, 512, 512);
+      for (let r = 0; r < lin; r++) for (let k = -1; k <= colunas; k++) {
+        const x = k * tw + (r % 2 ? tw / 2 : 0), y = r * th;
+        const grad = g.createLinearGradient(x, y, x, y + th);
+        grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#f7f7f4'); grad.addColorStop(1, '#ecece8');
+        g.fillStyle = grad; g.fillRect(x + 4, y + 4, tw - 8, th - 8);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.userData = { blocoW: pecaW * colunas, blocoH: pecaH * lin };
+      return t;
+    };
+    const grupo = new THREE.Group(); grupo.userData.classe = 'revestimento';
+    for (const rv of pl.revestimentos) {
+      const pw = rv.peca?.[0] || 150, ph = rv.peca?.[1] || 75;
+      const base = texMetro(pw, ph);
+      const [nx, nz] = rv.n;
+      const eixoZ = !!nx; // parede perpendicular a X: corre ao longo de Z
+      const fatias = [[rv.de, rv.ate, rv.y0, rv.y1]];
+      for (const a of pl.aberturas || []) {
+        const [ax0, az0, ax1, az1] = a.ret;
+        const naParede = eixoZ ? (rv.valor >= ax0 - 1 && rv.valor <= ax1 + 1) : (rv.valor >= az0 - 1 && rv.valor <= az1 + 1);
+        if (!naParede) continue;
+        const a0 = eixoZ ? az0 : ax0, a1 = eixoZ ? az1 : ax1;
+        const y0 = a.peitoril || 0, y1 = y0 + (a.altura || 1e9);
+        for (let i = fatias.length - 1; i >= 0; i--) {
+          const [s0, s1, f0, f1] = fatias[i];
+          if (a1 <= s0 || a0 >= s1 || y1 <= f0 || y0 >= f1) continue;
+          fatias.splice(i, 1);
+          if (a0 > s0) fatias.push([s0, a0, f0, f1]);
+          if (a1 < s1) fatias.push([a1, s1, f0, f1]);
+          if (y0 > f0) fatias.push([Math.max(a0, s0), Math.min(a1, s1), f0, y0]);
+          if (y1 < f1) fatias.push([Math.max(a0, s0), Math.min(a1, s1), y1, f1]);
+        }
+      }
+      for (const [s0, s1, f0, f1] of fatias) {
+        if (s1 - s0 < 5 || f1 - f0 < 5) continue;
+        const w = s1 - s0, h = f1 - f0;
+        const geo = new THREE.PlaneGeometry(w * M, h * M);
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (s0 + uv.getX(i) * w) / base.userData.blocoW, (f0 + uv.getY(i) * h) / base.userData.blocoH);
+        const mat = new THREE.MeshPhysicalMaterial({ map: base, bumpMap: base, bumpScale: 1.5, roughness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.08 });
+        const ms = new THREE.Mesh(geo, mat);
+        const meio = (s0 + s1) / 2, alt = (f0 + f1) / 2, off = 6;
+        if (eixoZ) { ms.position.set((rv.valor + nx * off) * M, alt * M, meio * M); ms.rotation.y = nx > 0 ? Math.PI / 2 : -Math.PI / 2; }
+        else { ms.position.set(meio * M, alt * M, (rv.valor + nz * off) * M); ms.rotation.y = nz > 0 ? 0 : Math.PI; }
+        if ((eixoZ && nx < 0) || (!eixoZ && nz < 0)) { for (let i = 0; i < uv.count; i++) uv.setX(i, -uv.getX(i)); }
+        ms.receiveShadow = true;
+        grupo.add(ms);
+      }
+    }
+    this.gAmbiente.add(grupo);
   }
 
   /** Tomadas, interruptores, quadro, interfone (na face da parede) e pontos de luz (no teto). */
@@ -505,7 +566,10 @@ export class Cena {
     for (const p of g.pecas) {
       const b = p.box;
       add(new THREE.BoxGeometry(b.w * M, b.h * M, b.d * M), this.materialDe(p.material), (b.x + b.w / 2) * M, (b.y + b.h / 2) * M, (b.z + b.d / 2) * M);
-      if (p.papel === 'frente' && /^(Porta|Frente de gaveta)/.test(p.nome)) this.puxador(m, p, add);
+      if (p.papel === 'frente' && /^(Porta|Frente de gaveta)/.test(p.nome)) {
+        if (m.params.estiloFrente === 'shaker') this.moldura(p, add);
+        this.puxador(m, p, add);
+      }
     }
     const p = m.params;
     if (!g.erro && p.tipo !== 'painel' && p.tipo !== 'espaco' && p.topo === 'travessas' && p.tampo !== false && !p.suspenso) {
@@ -519,6 +583,16 @@ export class Cena {
       grupo.add(h);
     }
     return { grupo, g };
+  }
+
+  /** Frente shaker: moldura de 60 mm saltada 4 mm sobre a face (o miolo fica rebaixado). */
+  moldura(p, add) {
+    const b = p.box, f = Math.min(60, b.w / 5, b.h / 5), r = 4;
+    const z = (b.z + b.d + r / 2) * M;
+    const mat = this.materialDe(p.material);
+    const tira = (x, y, w, h) => add(new THREE.BoxGeometry(w * M, h * M, r * M), mat, (x + w / 2) * M, (y + h / 2) * M, z, false, true);
+    tira(b.x, b.y, b.w, f); tira(b.x, b.y + b.h - f, b.w, f);
+    tira(b.x, b.y + f, f, b.h - 2 * f); tira(b.x + b.w - f, b.y + f, f, b.h - 2 * f);
   }
 
   /** Modelo .glb de um eletrodoméstico/peça pronta (cache por URL). Devolve null enquanto carrega. */
@@ -580,9 +654,12 @@ export class Cena {
       return;
     }
     if (pux.tipo === 'botao') {
-      const x = gaveta ? b.x + b.w / 2 : (p.dobradica === 'esq' ? b.x + b.w - 40 : b.x + 40);
-      const y = gaveta ? b.y + b.h / 2 : (aereo ? b.y + 70 : b.y + b.h - 70);
-      add(new THREE.CylinderGeometry(12 * M, 12 * M, 22 * M, 16).rotateX(Math.PI / 2), al, x * M, y * M, z + 11 * M, false, false);
+      const basc = p.nome.startsWith('Porta basculante');
+      const x = gaveta || basc ? b.x + b.w / 2 : (p.dobradica === 'esq' ? b.x + b.w - 40 : b.x + 40);
+      const y = gaveta ? b.y + b.h / 2 : basc ? b.y + 35 : (aereo ? b.y + 70 : b.y + b.h - 70);
+      const extra = m.params.estiloFrente === 'shaker' ? 4 : 0;
+      add(new THREE.CylinderGeometry(6 * M, 6 * M, 18 * M, 12).rotateX(Math.PI / 2), al, x * M, y * M, z + (9 + extra) * M, false, false);
+      add(new THREE.SphereGeometry(15 * M, 18, 12).scale(1, 1, 0.75), al, x * M, y * M, z + (24 + extra) * M, false, false);
       return;
     }
     if (pux.tipo === 'concha') {

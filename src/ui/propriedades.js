@@ -99,6 +99,7 @@ export function renderInspetor(el) {
     h.push(campoSel('Topo', 'params.topo', p.topo, [['travessas', 'Travessas (com pedra)'], ['pia', 'Balcão de cuba (régua em pé)'], ['inteiro', 'Tampo de MDF']]));
     if (p.topo === 'travessas' && !p.suspenso) h.push(campoChk('Mostrar tampo de pedra', 'params.tampo', p.tampo !== false));
     h.push(campoChk('Fundo', 'params.fundo', p.fundo !== false));
+    h.push(campoSel('Estilo da frente', 'params.estiloFrente', p.estiloFrente || '', [['', 'Lisa'], ['shaker', 'Shaker / provençal (moldura)']]));
     if (num(p.rodape) > 0) h.push(campoChk('Rodapé frontal', 'params.rodapeFrontal', p.rodapeFrontal !== false));
     h.push(campoSel('Puxador', 'params.padroes.puxador.tipo', p.padroes?.puxador?.tipo || '', [['', `Padrão (${pr.config.padroes.puxador.tipo})`], ['perfil', 'Perfil de alumínio'], ['barra', 'Barra 128 mm'], ['concha', 'Concha 96 mm'], ['botao', 'Botão'], ['cava', 'Cava / usinado'], ['nenhum', 'Sem puxador']]));
     if (p.padroes?.puxador?.tipo && !['cava', 'nenhum'].includes(p.padroes.puxador.tipo)) h.push(campoSel('Acabamento do puxador', 'params.padroes.puxador.acabamento', p.padroes.puxador.acabamento || 'inox', [['inox', 'Inox / alumínio'], ['dourado', 'Dourado'], ['champanhe', 'Champanhe']]));
