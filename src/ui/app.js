@@ -215,6 +215,8 @@ function ligarFerramentas() {
   $('#btCatalogo').onclick = () => { catalogoAberto = !catalogoAberto; localStorage.setItem('chapa-aberta:catalogo', catalogoAberto ? '1' : '0'); renderPaineis(); };
   $('#btCorte').onclick = () => { cena.alternarCorte(); $('#btCorte').setAttribute('aria-pressed', String(cena.cortado)); };
   $('#btOposta').onclick = () => cena.vistaOposta();
+  $('#btRealista').setAttribute('aria-pressed', String(cena.realista));
+  $('#btRealista').onclick = () => { cena.alternarRealista(); $('#btRealista').setAttribute('aria-pressed', String(cena.realista)); };
   $('#btIma').setAttribute('aria-pressed', String(cena.ima));
   $('#btIma').onclick = () => { cena.alternarIma(); $('#btIma').setAttribute('aria-pressed', String(cena.ima)); };
   $('#btExistentes').onclick = () => { cena.alternarExistentes(); $('#btExistentes').setAttribute('aria-pressed', String(cena.existentes)); };

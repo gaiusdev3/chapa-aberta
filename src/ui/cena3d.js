@@ -5,6 +5,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { estado, mudar, marcarHistorico, notificar } from './estado.js';
 import { pecasDoModulo, caixaNaPlanta, localParaPlanta, criarModulo, ajustarNaParede } from '../core/projeto.js';
 import { posicionar, ehAlto, imantar } from './posicionar.js';
@@ -45,6 +49,78 @@ function texturaMadeira(cor) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
+}
+
+// ---------- texturas procedurais para dar realismo (sem arquivos externos) ----------
+const texCache = {};
+function ruido(tipo) {
+  if (texCache[tipo]) return texCache[tipo];
+  const N = 512, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(N, N);
+  // ruído de valor em várias oitavas (contínuo nas bordas)
+  const grade = (s) => { const a = new Float32Array(s * s); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return a; };
+  const oitavas = tipo === 'reboco' ? [[8, 0.35], [32, 0.3], [128, 0.35]] : tipo === 'porcelanato' ? [[4, 0.5], [12, 0.3], [64, 0.2]] : [[16, 0.4], [64, 0.35], [256, 0.25]];
+  const gs = oitavas.map(([s]) => grade(s));
+  const amostra = (a, s, x, y) => {
+    const fx = x * s, fy = y * s, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const v = (i, j) => a[((j % s + s) % s) * s + ((i % s + s) % s)];
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    return (v(x0, y0) * (1 - sx) + v(x0 + 1, y0) * sx) * (1 - sy) + (v(x0, y0 + 1) * (1 - sx) + v(x0 + 1, y0 + 1) * sx) * sy;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 0;
+    oitavas.forEach(([s, w], k) => { v += amostra(gs[k], s, x / N, y / N) * w; });
+    let c;
+    if (tipo === 'porcelanato') { c = 225 + v * 30; if (Math.random() < 0.0015) c -= 25; }
+    else if (tipo === 'reboco') c = 200 + v * 55;
+    else c = 215 + v * 40;
+    const i = (y * N + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, c));
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  texCache[tipo] = t;
+  return t;
+}
+
+/** UV planar em metros (coordenadas do mundo) para malhas sem UV — o modelo do levantamento não tem. */
+function uvPlanar(geo, escala, mundo) {
+  const p = geo.attributes.position, n = geo.attributes.normal;
+  if (!p || !n) return;
+  const nm = new THREE.Matrix3().getNormalMatrix(mundo);
+  const v = new THREE.Vector3(), nv = new THREE.Vector3();
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(mundo);
+    nv.fromBufferAttribute(n, i).applyMatrix3(nm);
+    const ax = Math.abs(nv.x), ay = Math.abs(nv.y), az = Math.abs(nv.z);
+    let a, b;
+    if (ay >= ax && ay >= az) { a = v.x; b = v.z; } else if (ax >= az) { a = v.z; b = v.y; } else { a = v.x; b = v.y; }
+    uv[i * 2] = a / escala; uv[i * 2 + 1] = b / escala;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+/** Troca os materiais lisos do levantamento por versões com textura sutil (reboco, porcelanato, forro). */
+function realcarModelo(raiz) {
+  raiz.updateMatrixWorld(true);
+  raiz.traverse((o) => {
+    if (!o.isMesh) return;
+    const nome = o.material?.name || '';
+    const tipo = /reboco|forro/i.test(nome) ? 'reboco' : /porcelanato|cer[aâ]mica|bancada|louça/i.test(nome) ? 'porcelanato' : null;
+    if (!tipo) return;
+    if (!o.geometry.attributes.uv) { o.geometry = o.geometry.clone(); uvPlanar(o.geometry, tipo === 'reboco' ? 1.2 : 0.9, o.matrixWorld); }
+    const m = o.material.clone();
+    const t = ruido(tipo);
+    if (tipo === 'reboco') { m.bumpMap = t; m.bumpScale = 0.6; m.roughnessMap = t; m.roughness = 0.95; m.map = t; }
+    else { m.map = t; m.roughnessMap = null; m.roughness = /louça/i.test(nome) ? 0.12 : 0.22; m.envMapIntensity = 1.2; }
+    o.material = m;
+  });
 }
 
 /** Trechos de uma parede depois de tirar os vãos (aberturas) que a cruzam. */
@@ -91,6 +167,8 @@ export class Cena {
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
     r.localClippingEnabled = true;
     r.domElement.tabIndex = 0;
     r.domElement.className = 'cena';
@@ -101,16 +179,18 @@ export class Cena {
     // ambiente de reflexo (dá brilho ao porcelanato, ao dourado e ao inox)
     const pmrem = new THREE.PMREMGenerator(r);
     this.cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.cena.environmentIntensity = 0.35;
+    this.cena.environmentIntensity = 0.55;
     this.camOrto = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.05, 120);
     this.camAndar = new THREE.PerspectiveCamera(68, 1, 0.02, 80);
     this.ctrl = new OrbitControls(this.camOrto, this.canvas);
     Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.13, minZoom: 0.35, maxZoom: 14, maxPolarAngle: Math.PI * 0.49 });
     this.ctrl.addEventListener('change', () => { this.sujo = true; });
-    this.cena.add(new THREE.HemisphereLight(0xfffefa, 0xf4e6d9, 2.1));
+    this.hemi = new THREE.HemisphereLight(0xfffefa, 0xe9dccb, 1.25);
+    this.cena.add(this.hemi);
     this.sol = new THREE.DirectionalLight(0xfff6e6, 1.7);
     this.sol.castShadow = true;
-    this.sol.shadow.mapSize.set(2048, 2048);
+    this.sol.shadow.mapSize.set(4096, 4096);
+    this.sol.shadow.radius = 4;
     this.sol.shadow.bias = -0.00023;
     this.sol.shadow.normalBias = 0.014;
     this.cena.add(this.sol, this.sol.target);
@@ -118,6 +198,17 @@ export class Cena {
     fill.position.set(4, 3, -6);
     this.cena.add(fill);
     this.plano = new THREE.Plane(new THREE.Vector3(0, -1, 0), CORTE);
+    this.realista = localStorage.getItem('chapa-aberta:realista') !== '0';
+    this.composer = new EffectComposer(r);
+    this.passeCena = new RenderPass(this.cena, this.camOrto);
+    this.passeAO = new GTAOPass(this.cena, this.camOrto, 512, 512);
+    this.passeAO.output = GTAOPass.OUTPUT.Default;
+    this.passeAO.blendIntensity = 0.9;
+    this.passeAO.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.2, thickness: 1.2, scale: 1.1, samples: 16 });
+    this.passeAO.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    this.composer.addPass(this.passeCena);
+    this.composer.addPass(this.passeAO);
+    this.composer.addPass(new OutputPass());
     this.gAmbiente = new THREE.Group();
     this.gTampas = new THREE.Group();
     this.gModulos = new THREE.Group();
@@ -147,7 +238,11 @@ export class Cena {
   visivel() { return this.el.offsetParent !== null && !this.canvas.hidden; }
   desenhar() {
     const cam = this.modo === 'andar' ? this.camAndar : this.camOrto;
-    this.renderer.render(this.cena, cam);
+    if (this.realista && this.composer) {
+      this.passeCena.camera = cam;
+      this.passeAO.camera = cam;
+      this.composer.render();
+    } else this.renderer.render(this.cena, cam);
     this.atualizarRotulo(cam);
   }
 
@@ -156,6 +251,8 @@ export class Cena {
     const w = this.el.clientWidth, h = this.el.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(w, h);
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
     this.camAndar.aspect = w / h;
@@ -215,6 +312,7 @@ export class Cena {
       o.userData.nomeOriginal = o.userData.name || o.name;
       if (o.userData.classe === 'equipamento') this.itensGlb.push(o.userData.nomeOriginal);
     }
+    realcarModelo(g);
     this.raizGlb = g;
     this.gAmbiente.add(g);
   }
@@ -478,8 +576,10 @@ export class Cena {
       }
     });
     this.gTampas.visible = corte;
-    this.sol.castShadow = !andar;
-    this.sol.intensity = andar ? 1.15 : 1.7;
+    this.sol.castShadow = true;
+    this.sol.intensity = andar ? 1.5 : 2.2;
+    this.hemi.intensity = andar ? 1.35 : 1.0;
+    this.renderer.toneMappingExposure = andar ? 1.0 : 0.82;
     this.cena.background = andar ? new THREE.Color(0xdde9ee) : null;
     this.sujo = true;
   }
@@ -491,8 +591,9 @@ export class Cena {
     const chave = `${id}|${ch?.cor}|${ch?.veio}`;
     if (!this.mats[chave]) {
       const cor = ch?.cor || '#dddddd';
-      const m = new THREE.MeshStandardMaterial({ color: ch?.veio ? 0xffffff : new THREE.Color(cor), roughness: 0.55, metalness: 0 });
+      const m = new THREE.MeshPhysicalMaterial({ color: ch?.veio ? 0xffffff : new THREE.Color(cor), roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.35 });
       if (ch?.veio) { m.map = texturaMadeira(cor); }
+      else { m.roughnessMap = ruido('mdf'); m.bumpMap = ruido('mdf'); m.bumpScale = 0.08; }
       m.compartilhado = true;
       this.mats[chave] = m;
     }
@@ -787,6 +888,8 @@ export class Cena {
     } else if (this.gizmo.object) this.gizmo.detach();
     this.sujo = true;
   }
+
+  alternarRealista(v = !this.realista) { this.realista = v; localStorage.setItem('chapa-aberta:realista', v ? '1' : '0'); this.sujo = true; }
 
   alternarIma(v = !this.ima) { this.ima = v; localStorage.setItem('chapa-aberta:ima', v ? '1' : '0'); }
 
